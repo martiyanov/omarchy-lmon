@@ -2,17 +2,16 @@
 
 <img align="right" width="64" height="64" src="icon.svg" alt="">
 
-**Two quiet gauges for CPU and memory in your Omarchy bar.**
+**See what’s happening at a glance.**
 
-Hover for the numbers. Click for details.
-
-**No daemon · no history · no telemetry · no cloud · MIT**
+lmon keeps the system metrics you care about right in your Omarchy bar.
+Colour first, shape next, numbers when you need the details.
 
 A small Omarchy shell plugin that puts lmon in the bar and opens a compact
 lmon-style popup on click. It is intentionally thin: lmon remains the source
 of truth.
 
-- bar: **two graphical 5-segment gauges by default — CPU and MEM**;
+- bar: **any number of five-segment gauges, chosen with `items` — CPU and MEM by default**;
 - fill: each gauge fills bottom-up, 100% = every segment;
 - hover: tooltip with the full name, value and state (`CPU: 27% (ok) — click for details`);
 - click: compact lmon-style popup; **Escape** closes; **Enter** or the button opens the full lmon TUI;
@@ -75,6 +74,12 @@ omarchy bar get io.github.martiyanov.lmon style
 
 The plugin requests the union of `cols` and `items` once per interval, so the
 bar and popup share one measurement.
+
+`items` is a string of lmon column letters — one letter per indicator in the
+bar. `CM` is the default pair; add letters to show more, for example
+`omarchy bar set io.github.martiyanov.lmon items NGCMTU` for network, gateway,
+CPU, memory, temperature and disk. The value is stored in
+`~/.config/omarchy/shell.json` under the `bar.layout` entry for this widget.
 
 ### Graphical bars (`style=blocks`, default)
 
