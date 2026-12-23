@@ -21,6 +21,23 @@ BarWidget {
   readonly property bool opened: panelLoader.item ? panelLoader.item.opened === true : false
   readonly property string lmonHelper: decodeURIComponent(String(Qt.resolvedUrl("bin/lmon")).replace(/^file:\/\//, ""))
 
+  // The bar can be transparent over any wallpaper, so use the contrast color
+  // the bar computed for that background (not the theme-only foreground).
+  // That makes the state palette adapt to light and dark surroundings.
+  readonly property color contrastColor: root.bar && root.bar.barForeground && root.bar.barForeground.a > 0.05
+    ? root.bar.barForeground
+    : (root.bar && root.bar.foreground ? root.bar.foreground : Commons.Color.foreground)
+  readonly property bool lightSurface: root.luminanceOf(root.contrastColor) < 0.5
+  readonly property color okColor: root.lightSurface ? "#00462f" : "#55e08b"
+  readonly property color warnColor: root.lightSurface ? "#673900" : "#ffc857"
+  readonly property color critColor: root.lightSurface ? "#861227" : "#ff5c73"
+  readonly property color idleColor: root.lightSurface ? "#40535a" : "#93a1aa"
+
+  function luminanceOf(c) {
+    if (!c) return 0.5
+    return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+  }
+
   readonly property int segmentCount: 5
   readonly property int gaugeWidth: Math.max(5, Math.round(root.barSize * 0.27))
   readonly property real gaugeHeight: Math.max(root.segmentCount, root.barSize - Style.space(8))
@@ -118,20 +135,20 @@ BarWidget {
   }
 
   function stateColor(state) {
-    if (state === "critical" || state === "no_reply") return Commons.Color.urgent
-    if (state === "warning") return Commons.Color.warning
-    if (state === "no_sensor" || state === "blank") return Commons.Color.muted
-    return Commons.Color.accent
+    if (state === "critical" || state === "no_reply") return root.critColor
+    if (state === "warning") return root.warnColor
+    if (state === "no_sensor" || state === "blank") return root.idleColor
+    return root.okColor
   }
 
   function gaugeColor(col) {
-    if (root.lastError !== "") return Commons.Color.urgent
-    if (!col) return Commons.Color.muted
+    if (root.lastError !== "") return root.critColor
+    if (!col) return root.idleColor
     return stateColor(String(col.state || "blank"))
   }
 
   function gaugeTrack(col) {
-    var c = root.lastError !== "" ? Commons.Color.urgent : Commons.Color.foreground
+    var c = root.lastError !== "" ? root.critColor : root.contrastColor
     return Qt.rgba(c.r, c.g, c.b, root.lastError !== "" ? 0.30 : 0.18)
   }
 

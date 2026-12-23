@@ -14,11 +14,12 @@ of truth.
 - bar: **any number of five-segment gauges, chosen with `items` — CPU and MEM by default**;
 - fill: each gauge fills bottom-up, 100% = every segment;
 - hover: one tooltip for the whole bar widget, listing every displayed indicator (`CPU: 27% (ok) · MEM: 58% (ok) — click for details`);
-- click: any point of the whole bar widget opens the colour-first, single-column lmon popup; **Escape** closes; **Enter** or the button opens the full lmon TUI;
-- theme: colours, typography, corners, padding and bar size follow Omarchy's `Commons.Color` / `Style` tokens;
+- click: any point of the whole bar widget opens the bright, colour-coded lmon popup; **Escape** closes; **Enter** or the button opens the full lmon TUI;
+- popup: status banner plus a 2×4 grid of metric tiles with plain-language labels, large values, eight-segment bars and `OK` / `WARN` / `ALERT` / `N/A` badges;
+- theme: typography, corners, padding and bar size follow Omarchy's `Style` tokens; semantic state colours adapt to light and dark surfaces (see below);
 - no text labels in the bar in the default `blocks` style.
 
-![lmon in Omarchy: theme-aware gauges and themed popup](preview.png)
+![lmon in Omarchy: a colour-coded system pulse popup on the jade wallpaper](preview.png)
 
 Public repository: [martiyanov/omarchy-lmon](https://github.com/martiyanov/omarchy-lmon).
 
@@ -27,16 +28,17 @@ Marketplace: [lmon — system pulse](https://plugins.omarchy.org/plugin.html?id=
 ## Dependencies
 
 - Omarchy 4.5+ with Quickshell shell plugins.
-- **No separate lmon install is required.** The plugin bundles the official
-  lmon v1.57.3 Linux binaries for x86_64 and aarch64 in
-  `vendor/lmon-v1.57.3/`, and `bin/lmon` picks the right one. The same
+- **No separate lmon install or manual setup is required.** The plugin bundles the official
+  lmon v1.57.4 Linux binaries for x86_64 and aarch64 in
+  `vendor/lmon-v1.57.4/`, and `bin/lmon` picks the right one. The same
   `--once --json --cols` contract as the terminal lmon is used.
 - If the bundled helper is unavailable, `bin/lmon` falls back to `lmon` in
   `PATH` for development. Otherwise the widget explains that the helper is
   unavailable and the popup button opens the upstream install guide.
 
-The plugin still needs no manual download or `brew install`; add it and
-enable it.
+The plugin still needs no manual download, PATH change or `brew install`; one
+standard Omarchy command installs and enables it, and the bundled helper starts
+automatically.
 
 ## Install from git
 
@@ -100,24 +102,32 @@ you need an exact numeric value for those in the bar.
 
 ### Popup
 
-The popup is a single-column mini-lmon: every column selected by `cols`
-becomes one compact row. The row reads **colour → shape → number**: an
-eight-segment state-coloured bar and a state glyph (● ok, ◆ warning,
-▲ critical/no-reply, ○ no sensor) come first, then the label and a small
-value for checking. A summary line reports all good / warnings / critical. It is not
-a grid of large numbers, a dashboard, or a history chart.
+The popup is a compact, colour-coded system dashboard. A bright status banner
+reports **All good**, **Worth checking**, or **Needs attention**, with a count
+such as `2 warnings · 6 OK`. Below it, the selected `cols` become a 2×4 grid of
+metric tiles in the configured order.
+
+Each tile has a plain-language label, a large value, an eight-segment bar, and
+an explicit status badge: `OK` (green), `WARN` (amber), `ALERT` (red, critical
+or no reply), or `N/A` (muted slate, no sensor). A small dot and tinted tile
+repeat the same colour. The top-right corner shows the local time of the sample.
 
 A short **`lmon →`** button launches the full TUI; Enter also launches it,
-Escape closes. The popup uses the standard `KeyboardPanel`,
-`Commons.Color.popups`, `Style.font`, `Style.cornerRadius` and spacing
-tokens from Omarchy, so it follows the active theme. The configuration hint
-was removed from the popup; this README is the source of truth for settings.
+Escape closes. The popup uses the standard `KeyboardPanel`, `Style.font`,
+`Style.cornerRadius` and spacing tokens from Omarchy. Its surface uses
+`Commons.Color.popups`. State colours are semantic and adaptive: on a dark
+surface they are bright green / amber / red, and on a light surface they switch
+to deeper, high-contrast versions (`#00462f`, `#673900`, `#861227`). The bar
+widget reads the luminance of `bar.barForeground` — the bar's contrast colour
+for a transparent background — so it also stays readable over light wallpaper.
+The configuration hint was removed from the popup; this README is the source
+of truth for settings.
 
-Colours follow lmon's actual JSON states: `ok`, `warning`, `critical`,
-`no_sensor`, `no_reply`, `blank`. `no_reply` is shown as `...` in red and
-`no_sensor` as `·` in the muted theme colour. If lmon fails, times out, or
-returns invalid JSON, old values are cleared and the gauge shows an empty
-urgent-tinted track; the tooltip explains the error.
+State names come from lmon's actual JSON: `ok` is green, `warning` amber,
+`critical` and `no_reply` red, and `no_sensor` / `blank` muted slate.
+`no_reply` is shown as `...`, `no_sensor` as `·`. If lmon fails, times out, or
+returns invalid JSON, old values are cleared and the status message explains
+the error.
 
 Example canonical `shell.json` fragment:
 

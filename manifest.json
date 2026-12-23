@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "io.github.martiyanov.lmon",
   "name": "lmon — system pulse",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": "martiyanov",
-  "description": "Put the system metrics you care about right in your Omarchy bar. Choose your indicators and their order, see their status at a glance, and click for the numbers.",
+  "description": "System metrics right in your Omarchy bar. Choose your indicators and order, click for a bright, colour-coded dashboard. Includes lmon — no extra install or setup.",
   "kinds": [
     "bar-widget"
   ],

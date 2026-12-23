@@ -2,20 +2,20 @@
 
 **The pulse of your computer, in one line.**
 
-**English** · [По-русски / Russian](README.ru.md) · [Website](https://martiyanov.github.io/lmon/)
+**English** · [По-русски / Russian](README.ru.md) · [Website](https://lmon.martiyanov.com/)
 
 <p align="center">
-  <a href="https://martiyanov.github.io/lmon/"><img src="docs/img/screenshot-digits.png" width="340" alt="lmon: digits colored by state above the pinned colored header ribbon"></a>
+  <a href="https://lmon.martiyanov.com/"><img src="docs/img/screenshot-digits.png" width="340" alt="lmon: digits colored by state above the pinned colored header ribbon"></a>
   &nbsp;
-  <a href="https://martiyanov.github.io/lmon/"><img src="docs/img/screenshot-blocks.png" width="340" alt="lmon --bars: colored blocks, no digits"></a>
+  <a href="https://lmon.martiyanov.com/"><img src="docs/img/screenshot-blocks.png" width="340" alt="lmon --bars: colored blocks, no digits"></a>
   &nbsp;
-  <a href="https://martiyanov.github.io/lmon/"><img src="docs/img/screenshot-hybrid.png" width="340" alt="lmon --hybrid: digits on state-colored backgrounds"></a>
+  <a href="https://lmon.martiyanov.com/"><img src="docs/img/screenshot-hybrid.png" width="340" alt="lmon --hybrid: digits on state-colored backgrounds"></a>
   &nbsp;
-  <a href="https://martiyanov.github.io/lmon/"><img src="docs/img/screenshot-matrix.png" width="340" alt="lmon --matrix: green film-style glyphs (katakana, digits, Latin)"></a>
+  <a href="https://lmon.martiyanov.com/"><img src="docs/img/screenshot-matrix.png" width="340" alt="lmon --matrix: green film-style glyphs (katakana, digits, Latin)"></a>
 </p>
 <p align="center"><sub>Six display modes — plain digits, color blocks (<code>--bars</code>), hybrid (<code>--hybrid</code>), compact (<code>--compact</code>), horizontal (<code>--horizontal</code>) and matrix/rain (<code>--matrix</code>, <code>--rain</code>) — real values captured on macOS. The window can shrink to the width of the indicators:</sub></p>
 <p align="center">
-  <a href="https://martiyanov.github.io/lmon/"><img src="docs/img/screenshot-corner.png" width="330" alt="compact lmon window sized to the indicators, tucked into a screen corner"></a>
+  <a href="https://lmon.martiyanov.com/"><img src="docs/img/screenshot-corner.png" width="330" alt="compact lmon window sized to the indicators, tucked into a screen corner"></a>
 </p>
 
 Ever want to just know your machine is okay — without opening a task
@@ -46,6 +46,16 @@ Single static binary for **macOS**, **Linux** and **Windows 10+**
 [CONCEPT.md](CONCEPT.md).
 
 ## Install
+
+### Apps for macOS and Windows
+
+There are also native frontends with lmon inside:
+
+- [lmon-mac](https://github.com/martiyanov/lmon-mac) — the same indicators in the macOS menu bar (macOS 14+, Apple Silicon and Intel);
+- [lmon-windows](https://github.com/martiyanov/lmon-windows) — a Windows 11 taskbar widget and a Windows 10 tray app.
+
+Both are the first GitHub releases (v0.1.0); the terminal interface below remains the main one.
+
 
 **macOS (Homebrew)**:
 
@@ -325,8 +335,9 @@ shown as a box.
 
 The matrix alphabet uses halfwidth katakana, digits and Latin letters, with
 a few mirrored Latin forms where the font supports them. The same bright
-green is used for every glyph; repeats inside one value are avoided. The
-terminal cannot geometrically mirror arbitrary glyphs, so mirroring is
+green is used for every glyph; repeats inside one value are avoided. Each
+sample keeps its glyphs when the screen redraws; green values use the lowest
+glyph level and no longer disappear. The terminal cannot geometrically mirror arbitrary glyphs, so mirroring is
 approximated by the selected forms. Reels: [Russian `media/reel-benefit-ru.mp4`](media/reel-benefit-ru.mp4) · [English `media/reel-benefit-en.mp4`](media/reel-benefit-en.mp4) · [matrix teaser](media/reel-matrix.mp4).
 
 ### Rain direction
