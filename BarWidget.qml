@@ -19,6 +19,7 @@ BarWidget {
   readonly property string barStyle: String(setting("style", "blocks")).toLowerCase() === "text" ? "text" : "blocks"
   readonly property int pollMs: Math.max(1000, Number(setting("interval", 5)) * 1000)
   readonly property bool opened: panelLoader.item ? panelLoader.item.opened === true : false
+  readonly property string lmonHelper: decodeURIComponent(String(Qt.resolvedUrl("bin/lmon")).replace(/^file:\/\//, ""))
 
   readonly property int segmentCount: 5
   readonly property int gaugeWidth: Math.max(5, Math.round(root.barSize * 0.27))
@@ -55,6 +56,10 @@ BarWidget {
       else out.push({ id: ids[i], head: ids[i], value: null, state: "blank", missing: true })
     }
     return out
+  }
+
+  function shellQuote(value) {
+    return "'" + String(value).replace(/'/g, "'\\''") + "'"
   }
 
   function tokens(raw) {
@@ -137,7 +142,7 @@ BarWidget {
   }
 
   function itemTooltip(col) {
-    if (root.missingBinary) return "lmon CLI is not installed — click for details and installation steps"
+    if (root.missingBinary) return "lmon helper is unavailable — click for details"
     if (root.lastError !== "") return "lmon: " + root.lastError + " — click for details"
     if (!root.payload) return "lmon: waiting for first sample"
     var head = String(col.head || col.id)
@@ -148,7 +153,7 @@ BarWidget {
   }
 
   function groupTooltip() {
-    if (root.missingBinary) return "lmon CLI is not installed — click for installation steps"
+    if (root.missingBinary) return "lmon helper is unavailable — click for details"
     if (root.lastError !== "") return "lmon: " + root.lastError
     if (!root.payload) return "lmon: waiting for first sample"
     var parts = []
@@ -226,6 +231,7 @@ BarWidget {
     if ("payload" in target) target.payload = root.payload
     if ("error" in target) target.error = root.lastError
     if ("missingBinary" in target) target.missingBinary = root.missingBinary
+    if ("lmonHelper" in target) target.lmonHelper = root.lmonHelper
     if ("focusId" in target) target.focusId = root.focusId
     if ("columns" in target) target.columns = root.panelCols
   }
@@ -269,7 +275,7 @@ BarWidget {
     id: probe
     // Quickshell does not emit exited when the binary itself cannot be
     // launched. Starting through sh gives us exitCode 127 for a missing lmon.
-    command: ["/bin/sh", "-c", "exec lmon --once --json --no-hints --cols '" + root.queryCols + "'"]
+    command: ["/bin/sh", "-c", "exec " + shellQuote(root.lmonHelper) + " --once --json --no-hints --cols " + shellQuote(root.queryCols)]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: root.apply(String(text || ""))
@@ -277,7 +283,7 @@ BarWidget {
     onExited: function(exitCode) {
       // lmon may exit non-zero for warning/critical states; a valid JSON body
       // is still a successful reading. Only fail when no payload was parsed.
-      if (exitCode === 127 && root.payload === null) root.fail("lmon is not installed", true)
+      if (exitCode === 127 && root.payload === null) root.fail("bundled lmon helper is unavailable", true)
       else if (exitCode !== 0 && root.payload === null) root.fail("lmon exited with " + String(exitCode))
     }
   }

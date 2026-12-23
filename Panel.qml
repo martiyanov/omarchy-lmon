@@ -14,6 +14,7 @@ Item {
   property var payload: null
   property string error: ""
   property bool missingBinary: false
+  property string lmonHelper: "lmon"
   property string columns: "NGCLMTUS"
   property string focusId: ""
 
@@ -164,7 +165,7 @@ Item {
       root.close()
       return
     }
-    Util.execArgv(["omarchy-launch-floating-terminal-with-presentation", "lmon"])
+    Util.execArgv(["omarchy-launch-floating-terminal-with-presentation", root.lmonHelper || "lmon"])
     root.close()
   }
 
@@ -356,7 +357,7 @@ Item {
             visible: root.rows.length === 0
             width: parent.width
             text: root.missingBinary
-              ? "lmon CLI is not installed.\nOpen the install guide, then click again."
+              ? "lmon helper is unavailable.\nReinstall the plugin, then click again."
               : (root.error !== "" ? "lmon: " + root.error : "lmon: waiting for sample")
             color: root.error !== "" ? root.stateColor("critical") : Commons.Color.muted
             font.family: Style.font.family

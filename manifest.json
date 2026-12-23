@@ -43,7 +43,7 @@
         "type": "string",
         "label": "Panel columns",
         "description": "lmon column letters shown in the popup; default is all eight",
-        "defaultValue": "NGLMTC"
+        "defaultValue": "NGCLMTUS"
       },
       {
         "key": "interval",

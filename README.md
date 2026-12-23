@@ -26,14 +26,17 @@ Marketplace: [lmon — system pulse](https://plugins.omarchy.org/plugin.html?id=
 
 ## Dependencies
 
-- [lmon](https://github.com/martiyanov/lmon) installed in `PATH` (the Omarchy
-  package build is prepared in https://github.com/martiyanov/lmon/tree/main/omarchy-pkg/lmon).
 - Omarchy 4.5+ with Quickshell shell plugins.
-- lmon v1.57.3 or newer (includes the Linux `--once` CPU delta fix).
+- **No separate lmon install is required.** The plugin bundles the official
+  lmon v1.57.3 Linux binaries for x86_64 and aarch64 in
+  `vendor/lmon-v1.57.3/`, and `bin/lmon` picks the right one. The same
+  `--once --json --cols` contract as the terminal lmon is used.
+- If the bundled helper is unavailable, `bin/lmon` falls back to `lmon` in
+  `PATH` for development. Otherwise the widget explains that the helper is
+  unavailable and the popup button opens the upstream install guide.
 
-If `lmon` is missing, the widget says so in place of the gauges and the
-popup button opens the installation guide. Install lmon first, then click the
-widget again.
+The plugin still needs no manual download or `brew install`; add it and
+enable it.
 
 ## Install from git
 
