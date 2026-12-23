@@ -36,9 +36,9 @@ Marketplace: [lmon — system pulse](https://plugins.omarchy.org/plugin.html?id=
   `PATH` for development. Otherwise the widget explains that the helper is
   unavailable and the popup button opens the upstream install guide.
 
-The plugin still needs no manual download, PATH change or `brew install`; one
-standard Omarchy command installs and enables it, and the bundled helper starts
-automatically.
+The plugin still needs no manual download, no PATH change and no extra
+package install; one standard Omarchy command installs and enables it, and the
+bundled helper starts automatically.
 
 ## Install from git
 
