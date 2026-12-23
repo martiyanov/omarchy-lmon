@@ -1,0 +1,6 @@
+# lmon v1.57.4 Linux executable SHA-256
+# Source tag: v1.57.4
+# Source commit: 27f01f6e5c6de7f3d0b513d37184d25e7e34bcb4
+# Extracted from the hosted lmon_linux_amd64.tar.gz / lmon_linux_arm64.tar.gz release assets
+ae1db21b00dcac861530b59c9e8c92947ecf505c3440b0a5973773641fb910d8  lmon_linux_amd64/lmon
+55e3b27942de664778c9cd9c418b77645d05f9d6846825a2e79ec8ac5df9b8d1  lmon_linux_arm64/lmon

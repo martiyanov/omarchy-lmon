@@ -31,7 +31,11 @@ Marketplace: [lmon — system pulse](https://plugins.omarchy.org/plugin.html?id=
 - **No separate lmon install or manual setup is required.** The plugin bundles the official
   lmon v1.57.4 Linux binaries for x86_64 and aarch64 in
   `vendor/lmon-v1.57.4/`, and `bin/lmon` picks the right one. The same
-  `--once --json --cols` contract as the terminal lmon is used.
+  `--once --json --cols` contract as the terminal lmon is used. SHA-256 digests
+  of the two unpacked Linux executables are hosted with the
+  [lmon v1.57.4 release](https://github.com/martiyanov/lmon/releases/download/v1.57.4/lmon_linux_executables.sha256)
+  (source commit `27f01f6e5c6de7f3d0b513d37184d25e7e34bcb4`) and copied to
+  `vendor/lmon-v1.57.4/lmon_linux_executables.sha256`.
 - If the bundled helper is unavailable, `bin/lmon` falls back to `lmon` in
   `PATH` for development. Otherwise the widget explains that the helper is
   unavailable and the popup button opens the upstream install guide.
