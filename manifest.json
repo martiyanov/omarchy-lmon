@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.martiyanov.lmon",
   "name": "lmon — system pulse",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "author": "martiyanov",
   "description": "Put the system metrics you care about right in your Omarchy bar. Choose your indicators and their order, see their status at a glance, and click for the numbers.",
   "kinds": [
@@ -20,7 +20,7 @@
     "defaults": {
       "items": "CM",
       "style": "blocks",
-      "cols": "NGLMTC",
+      "cols": "NGCLMTUS",
       "interval": 5
     },
     "schema": [
@@ -42,7 +42,7 @@
         "key": "cols",
         "type": "string",
         "label": "Panel columns",
-        "description": "lmon columns shown in the popup",
+        "description": "lmon column letters shown in the popup; default is all eight",
         "defaultValue": "NGLMTC"
       },
       {

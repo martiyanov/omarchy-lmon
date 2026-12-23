@@ -13,8 +13,8 @@ of truth.
 
 - bar: **any number of five-segment gauges, chosen with `items` — CPU and MEM by default**;
 - fill: each gauge fills bottom-up, 100% = every segment;
-- hover: tooltip with the full name, value and state (`CPU: 27% (ok) — click for details`);
-- click: compact lmon-style popup; **Escape** closes; **Enter** or the button opens the full lmon TUI;
+- hover: one tooltip for the whole bar widget, listing every displayed indicator (`CPU: 27% (ok) · MEM: 58% (ok) — click for details`);
+- click: any point of the whole bar widget opens the colour-first, single-column lmon popup; **Escape** closes; **Enter** or the button opens the full lmon TUI;
 - theme: colours, typography, corners, padding and bar size follow Omarchy's `Commons.Color` / `Style` tokens;
 - no text labels in the bar in the default `blocks` style.
 
@@ -60,7 +60,7 @@ command:
 omarchy bar set io.github.martiyanov.lmon style text   # optional numeric style
 omarchy bar set io.github.martiyanov.lmon style blocks # default graphical style
 omarchy bar set io.github.martiyanov.lmon items CLM    # CPU, load average, memory
-omarchy bar set io.github.martiyanov.lmon cols NGLMTC
+omarchy bar set io.github.martiyanov.lmon cols NGCLMTUS
 omarchy bar set io.github.martiyanov.lmon interval 5
 omarchy bar get io.github.martiyanov.lmon style
 ```
@@ -69,16 +69,15 @@ omarchy bar get io.github.martiyanov.lmon style
 |-----|---------|---------|
 | `items` | `CM` | lmon column letters shown in the bar (for example `CM`, `CLM`, `CMN`). Default is **CPU + memory**. |
 | `style` | `blocks` | `blocks` = graphical vertical gauges (default); `text` = optional numbers with names (`CPU 27%  MEM 58%`). |
-| `cols` | `NGLMTC` | lmon columns shown in the popup, e.g. `NGLMTC` = network, gateway, load, memory, CPU temperature, CPU. |
+| `cols` | `NGCLMTUS` | lmon columns shown in the popup. Default: network, gateway, CPU, load, memory, temperature, disk and swap (all eight). |
 | `interval` | `5` | Poll interval in seconds (1–60). |
 
 The plugin requests the union of `cols` and `items` once per interval, so the
-bar and popup share one measurement.
+bar and popup share one measurement. The bar renders all chosen indicators as one hit target and one tooltip.
 
 `items` is a string of lmon column letters — one letter per indicator in the
 bar. `CM` is the default pair; add letters to show more, for example
-`omarchy bar set io.github.martiyanov.lmon items NGCMTU` for network, gateway,
-CPU, memory, temperature and disk. The value is stored in
+`omarchy bar set io.github.martiyanov.lmon items NGCLMTUS` for all eight default columns. The value is stored in
 `~/.config/omarchy/shell.json` under the `bar.layout` entry for this widget.
 
 ### Graphical bars (`style=blocks`, default)
@@ -98,13 +97,18 @@ you need an exact numeric value for those in the bar.
 
 ### Popup
 
-The popup is intentionally small: a compact monospace grid with the columns
-from `cols`, and a short **`lmon →`** button to launch the full TUI. Enter
-also launches it, Escape closes. The popup uses the standard
-`KeyboardPanel`, `Commons.Color.popups`, `Style.font`, `Style.cornerRadius`
-and spacing tokens from Omarchy, so it follows the active theme. The
-configuration hint was removed from the popup; this README is the source of
-truth for settings.
+The popup is a single-column mini-lmon: every column selected by `cols`
+becomes one compact row. The row reads **colour → shape → number**: an
+eight-segment state-coloured bar and a state glyph (● ok, ◆ warning,
+▲ critical/no-reply, ○ no sensor) come first, then the label and a small
+value for checking. A summary line reports all good / warnings / critical. It is not
+a grid of large numbers, a dashboard, or a history chart.
+
+A short **`lmon →`** button launches the full TUI; Enter also launches it,
+Escape closes. The popup uses the standard `KeyboardPanel`,
+`Commons.Color.popups`, `Style.font`, `Style.cornerRadius` and spacing
+tokens from Omarchy, so it follows the active theme. The configuration hint
+was removed from the popup; this README is the source of truth for settings.
 
 Colours follow lmon's actual JSON states: `ok`, `warning`, `critical`,
 `no_sensor`, `no_reply`, `blank`. `no_reply` is shown as `...` in red and
