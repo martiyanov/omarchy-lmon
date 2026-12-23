@@ -11,6 +11,7 @@ BarWidget {
   property var payload: null
   property string lastError: ""
   property double lastUpdate: 0
+  property bool missingBinary: false
 
   readonly property string barItems: String(setting("items", "CM"))
   readonly property string panelCols: String(setting("cols", "NGLMTC"))
@@ -135,6 +136,7 @@ BarWidget {
   }
 
   function itemTooltip(col) {
+    if (root.missingBinary) return "lmon CLI is not installed — install it, then click for details: brew install martiyanov/tap/lmon"
     if (root.lastError !== "") return "lmon: " + root.lastError + " — click for details"
     if (!root.payload) return "lmon: waiting for first sample"
     var head = String(col.head || col.id)
@@ -149,9 +151,10 @@ BarWidget {
     probe.running = true
   }
 
-  function fail(message) {
+  function fail(message, missing) {
     root.payload = null
     root.lastError = message
+    root.missingBinary = missing === true
     root.lastUpdate = 0
   }
 
@@ -161,6 +164,7 @@ BarWidget {
       if (!data || !Array.isArray(data.columns)) throw new Error("unexpected JSON")
       root.payload = data
       root.lastError = ""
+      root.missingBinary = false
       root.lastUpdate = Date.now()
     } catch (e) {
       root.fail("invalid JSON from lmon")
@@ -184,6 +188,7 @@ BarWidget {
     if (!target) return
     if ("payload" in target) target.payload = root.payload
     if ("error" in target) target.error = root.lastError
+    if ("missingBinary" in target) target.missingBinary = root.missingBinary
     if ("columns" in target) target.columns = root.panelCols
   }
 
@@ -223,7 +228,9 @@ BarWidget {
 
   Process {
     id: probe
-    command: ["lmon", "--once", "--json", "--no-hints", "--cols", root.queryCols]
+    // Quickshell does not emit exited when the binary itself cannot be
+    // launched. Starting through sh gives us exitCode 127 for a missing lmon.
+    command: ["/bin/sh", "-c", "exec lmon --once --json --no-hints --cols '" + root.queryCols + "'"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: root.apply(String(text || ""))
@@ -231,7 +238,8 @@ BarWidget {
     onExited: function(exitCode) {
       // lmon may exit non-zero for warning/critical states; a valid JSON body
       // is still a successful reading. Only fail when no payload was parsed.
-      if (exitCode !== 0 && root.payload === null) root.fail("lmon exited with " + String(exitCode))
+      if (exitCode === 127 && root.payload === null) root.fail("lmon is not installed", true)
+      else if (exitCode !== 0 && root.payload === null) root.fail("lmon exited with " + String(exitCode))
     }
   }
 

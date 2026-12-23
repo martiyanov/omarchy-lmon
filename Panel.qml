@@ -12,6 +12,7 @@ Item {
   property bool opened: false
   property var payload: null
   property string error: ""
+  property bool missingBinary: false
   property string columns: "NGLMTC"
 
   readonly property int panelWidth: Style.space(360)
@@ -93,6 +94,11 @@ Item {
   }
 
   function openTerminal() {
+    if (root.missingBinary) {
+      Qt.openUrlExternally("https://github.com/martiyanov/lmon#install")
+      root.close()
+      return
+    }
     Util.execArgv(["omarchy-launch-floating-terminal-with-presentation", "lmon"])
     root.close()
   }
@@ -202,7 +208,9 @@ Item {
           Text {
             visible: root.rows.length === 0
             width: parent.width
-            text: root.error !== "" ? "lmon: " + root.error : "lmon: waiting for sample"
+            text: root.missingBinary
+              ? "lmon CLI is not installed.\nInstall it with: brew install martiyanov/tap/lmon\nThen click again."
+              : (root.error !== "" ? "lmon: " + root.error : "lmon: waiting for sample")
             color: root.error !== "" ? root.stateColor("critical") : Commons.Color.muted
             font.family: Style.font.family
             font.pixelSize: Style.font.bodySmall
@@ -227,7 +235,7 @@ Item {
               Text {
                 id: tuiLabel
                 anchors.centerIn: parent
-                text: "lmon →"
+                text: root.missingBinary ? "Install guide →" : "lmon →"
                 color: Commons.Color.accent
                 font.family: Style.font.family
                 font.pixelSize: Style.font.bodySmall

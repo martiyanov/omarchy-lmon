@@ -1,5 +1,13 @@
 # lmon — system pulse for Omarchy
 
+<img align="right" width="64" height="64" src="icon.svg" alt="">
+
+**Two quiet gauges for CPU and memory in your Omarchy bar.**
+
+Hover for the numbers. Click for details.
+
+**No daemon · no history · no telemetry · no cloud · MIT**
+
 A small Omarchy shell plugin that puts lmon in the bar and opens a compact
 lmon-style popup on click. It is intentionally thin: lmon remains the source
 of truth.
@@ -11,10 +19,11 @@ of truth.
 - theme: colours, typography, corners, padding and bar size follow Omarchy's `Commons.Color` / `Style` tokens;
 - no text labels in the bar in the default `blocks` style.
 
-![lmon v1.2 in Try Omarchy 4.6: theme-aware gauges and themed popup](preview.png)
+![lmon in Omarchy: theme-aware gauges and themed popup](preview.png)
 
 Public repository: [martiyanov/omarchy-lmon](https://github.com/martiyanov/omarchy-lmon).
-Marketplace listing is submitted at [issue #19306](https://github.com/omacom/omarchy-plugin-marketplace/issues/19306).
+
+Marketplace: [lmon — system pulse](https://plugins.omarchy.org/plugin.html?id=io.github.martiyanov.lmon).
 
 ## Dependencies
 
@@ -23,6 +32,10 @@ Marketplace listing is submitted at [issue #19306](https://github.com/omacom/oma
 - Omarchy 4.5+ with Quickshell shell plugins.
 - For a working Linux `--once` CPU value, use lmon with the first sample fix
   (`lmon main`, commit `c2a8c29` or newer).
+
+If `lmon` is missing, the widget says so in place of the gauges, shows the
+Homebrew install command, and the popup button opens the installation
+instructions.
 
 ## Install from git
 
