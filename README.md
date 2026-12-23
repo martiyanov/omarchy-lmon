@@ -30,12 +30,11 @@ Marketplace: [lmon — system pulse](https://plugins.omarchy.org/plugin.html?id=
 - [lmon](https://github.com/martiyanov/lmon) installed in `PATH` (the Omarchy
   package build is prepared in https://github.com/martiyanov/lmon/tree/main/omarchy-pkg/lmon).
 - Omarchy 4.5+ with Quickshell shell plugins.
-- For a working Linux `--once` CPU value, use lmon with the first sample fix
-  (`lmon main`, commit `c2a8c29` or newer).
+- lmon v1.57.3 or newer (includes the Linux `--once` CPU delta fix).
 
-If `lmon` is missing, the widget says so in place of the gauges, shows the
-Homebrew install command, and the popup button opens the installation
-instructions.
+If `lmon` is missing, the widget says so in place of the gauges and the
+popup button opens the installation guide. Install lmon first, then click the
+widget again.
 
 ## Install from git
 

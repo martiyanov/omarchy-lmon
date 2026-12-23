@@ -136,7 +136,7 @@ BarWidget {
   }
 
   function itemTooltip(col) {
-    if (root.missingBinary) return "lmon CLI is not installed — install it, then click for details: brew install martiyanov/tap/lmon"
+    if (root.missingBinary) return "lmon CLI is not installed — click for details and installation steps"
     if (root.lastError !== "") return "lmon: " + root.lastError + " — click for details"
     if (!root.payload) return "lmon: waiting for first sample"
     var head = String(col.head || col.id)

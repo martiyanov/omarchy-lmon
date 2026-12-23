@@ -209,7 +209,7 @@ Item {
             visible: root.rows.length === 0
             width: parent.width
             text: root.missingBinary
-              ? "lmon CLI is not installed.\nInstall it with: brew install martiyanov/tap/lmon\nThen click again."
+              ? "lmon CLI is not installed.\nOpen the install guide, then click again."
               : (root.error !== "" ? "lmon: " + root.error : "lmon: waiting for sample")
             color: root.error !== "" ? root.stateColor("critical") : Commons.Color.muted
             font.family: Style.font.family
