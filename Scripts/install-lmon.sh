@@ -30,16 +30,26 @@ if [ -x "$DEST" ] && printf '%s  %s\n' "$BIN_SHA" "$DEST" | sha256sum -c - >/dev
 fi
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/omarchy-lmon.XXXXXX")"
-trap 'rm -rf "$TMP"' EXIT HUP INT TERM
+DEST_TMP=""
+cleanup() {
+  [ -n "${DEST_TMP:-}" ] && rm -f -- "$DEST_TMP"
+  rm -rf -- "$TMP"
+}
+trap cleanup EXIT HUP INT TERM
 ARCHIVE="$TMP/lmon_linux_$ARCH.tar.gz"
 URL="https://github.com/martiyanov/lmon/releases/download/$TAG/lmon_linux_$ARCH.tar.gz"
 
 echo "lmon: installing official lmon $VERSION ($ARCH)…" >&2
-curl -fsSL --retry 2 --connect-timeout 10 "$URL" -o "$ARCHIVE"
+curl -fsSL --retry 2 --retry-delay 2 --connect-timeout 10 --max-time 60 "$URL" -o "$ARCHIVE"
 printf '%s  %s\n' "$TAR_SHA" "$ARCHIVE" | sha256sum -c - >&2
 tar -xzf "$ARCHIVE" -C "$TMP" lmon
 printf '%s  %s\n' "$BIN_SHA" "$TMP/lmon" | sha256sum -c - >&2
 
 mkdir -p "$DATA"
-install -m 755 "$TMP/lmon" "$DEST.new"
-mv -f "$DEST.new" "$DEST"
+# A unique temp file in the destination directory avoids two concurrent
+# installers writing the same staging file; mv within the same directory is
+# atomic, so a reader sees either the old complete binary or the new one.
+DEST_TMP="$(mktemp "$DATA/.lmon.XXXXXX")"
+install -m 755 "$TMP/lmon" "$DEST_TMP"
+mv -f -- "$DEST_TMP" "$DEST"
+DEST_TMP=""

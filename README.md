@@ -38,14 +38,18 @@ The design rules behind the popup — sources, the four visual channels, and the
 ## Dependencies
 
 - Omarchy 4.5+ with Quickshell shell plugins.
-- **No separate lmon install or manual setup is required.** On first use,
-  `bin/lmon` runs `Scripts/install-lmon.sh`. It downloads the official lmon
-  v1.57.4 Linux release for x86_64 or aarch64 from GitHub, verifies the
-  published SHA-256 of both the tarball and the executable, and installs it
-  to `${XDG_DATA_HOME:-$HOME/.local/share}/omarchy-lmon/lmon`. Later runs reuse
-  that binary. The `--once --json --cols` contract is unchanged. This first
-  download needs network access (about 3.7 MB once); no PATH change or
-  package-manager step is involved.
+- **No separate lmon install or manual setup is required.** On first load,
+  BarWidget starts a dedicated setup process that runs
+  `Scripts/install-lmon.sh` (bounded by `timeout` at 180 s). It downloads the
+  official lmon v1.57.4 Linux release for x86_64 or aarch64 from GitHub,
+  verifies the published SHA-256 of both the tarball and the executable, and
+  installs it to `${XDG_DATA_HOME:-$HOME/.local/share}/omarchy-lmon/lmon`.
+  Setup is separate from measurement: polling starts only after setup exits
+  successfully. On failure the popup explains the problem and its button says
+  **Retry**; there is no automatic download attempt every 5 s. Later runs
+  reuse the verified binary. The `--once --json --cols` contract is unchanged.
+  This first download needs network access (about 3.7 MB once); no PATH change
+  or package-manager step is involved.
 - The pinned digests are also listed with the
   [lmon v1.57.4 release](https://github.com/martiyanov/lmon/releases/download/v1.57.4/lmon_linux_executables.sha256)
   (source commit `27f01f6e5c6de7f3d0b513d37184d25e7e34bcb4`) and recorded in
@@ -68,6 +72,10 @@ omarchy plugin remove io.github.martiyanov.lmon
 ```
 
 Or use **Super + Space → Setup → Plugins**.
+
+The downloaded helper remains in
+`${XDG_DATA_HOME:-$HOME/.local/share}/omarchy-lmon/lmon` (about 3.7 MB) until
+you remove that directory yourself; `omarchy plugin remove` does not delete it.
 
 ## Language
 
@@ -157,7 +165,7 @@ Each metric's state is shown by **colour and a shape** (● ok, ◆ warning,
 ▲ critical, ○ no data) plus its **fill**. The old `OK` / `WARN` / `ALERT`
 text badges are gone; the state is not carried by colour alone. Normal state
 is deliberately muted: the popup should be quiet until a threshold is
-crossed. The top-right corner shows the local sample time.
+crossed.
 
 A short **`lmon →`** button launches the full TUI; Enter also launches it,
 Escape closes. The popup uses the standard `KeyboardPanel`, `Style.font`,
@@ -176,17 +184,20 @@ critical mark (e.g. 803 ms on a 950 ms scale) and always shows its limits.
 
 ### History
 
-The BarWidget keeps the last **30** sampled values in memory for the
-popup columns present in the response; the charts draw CPU usage (`C`),
-gateway (`G`) and internet (`N`). History is local and in-memory only and
-starts again when the shell restarts. **Each bar is one sample** — no line
-between samples and no invented values in between. The caption shows how many
-samples are available (`last 18 samples`, `last 18 pings`), so a short history
-is never presented as a full one. The chart always reserves **30 slots** and
-fills them from the right as samples arrive, so the bar width does not change
-with history length. Each bar is coloured by the state saved with that
-sample: one high ping makes one warning/critical bar, not the whole history.
-Temperature is a current value, not a second historical scale.
+The BarWidget keeps a shared **30-slot** timeline for the configured popup
+columns; the charts draw CPU usage (`C`), gateway (`G`) and internet (`N`).
+History is local and in-memory only and starts again when the shell restarts.
+**Each bar is one observation cycle** — no line between samples and no invented
+values in between. Every cycle appends one entry for every configured column,
+including a `null` gap for `no_reply`, `no_sensor`, `blank`, or a column absent
+from the response. Gaps are left empty and are never shifted out of the shared
+time grid; old values cannot look fresh while another row keeps updating. The
+caption shows how many cycles are available (`last 18 samples`, `last 18 pings`),
+so a short history is never presented as a full one. The chart always reserves
+**30 slots** and fills them from the right as samples arrive, so the bar width
+does not change with history length. Each bar is coloured by the state saved
+with that sample: one high ping makes one warning/critical bar, not the whole
+history. Temperature is a current value, not a second historical scale.
 
 ### Colours and accessibility
 

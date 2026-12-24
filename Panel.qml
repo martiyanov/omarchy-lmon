@@ -279,7 +279,7 @@ Item {
 
   function alertSentence(col) {
     if (!col) return ""
-    if (String(col.state || "blank") === "no_reply") return root.tr("No reply from the probe.", "Зонд не получил ответа.")
+    if (String(col.state || "blank") === "no_reply") return root.tr("No reply from the probe.", "Нет ответа на ping.")
     var lim = root.limitTextFor(col)
     if (lim !== "") {
       var critical = root.severityRank(String(col.state || "blank")) >= 3
@@ -535,6 +535,7 @@ Item {
     var base = root.chartY(minV, minV, maxV, h)
     ctx.save()
     for (var i = 0; i < samples.length; i++) {
+      if (samples[i].v === null || samples[i].v === undefined) continue
       var value = Number(samples[i].v)
       if (!isFinite(value)) continue
       var y = root.chartY(value, minV, maxV, h)
@@ -685,6 +686,7 @@ Item {
     var base = root.chartY(0, 0, scaleMax, h)
 
     function drawBar(x, value, barW, color) {
+      if (value === null || value === undefined) return
       var y = root.chartY(Number(value), 0, scaleMax, h)
       var barH = Math.round(base - y)
       if (barH < 1) return
@@ -897,7 +899,8 @@ Item {
 
   function openTerminal() {
     if (root.missingBinary) {
-      Qt.openUrlExternally("https://github.com/martiyanov/lmon#install")
+      if (root.hostWidget && typeof root.hostWidget.retrySetup === "function") root.hostWidget.retrySetup()
+      else Qt.openUrlExternally("https://github.com/martiyanov/lmon#install")
       root.close()
       return
     }
@@ -1948,7 +1951,7 @@ Item {
             visible: root.rows.length === 0
             Layout.fillWidth: true
             text: root.missingBinary
-              ? root.tr("lmon could not be installed automatically.\nCheck the connection, then click again.", "Не удалось установить lmon автоматически.\nПроверьте соединение и нажмите ещё раз.")
+              ? root.tr("lmon could not be installed automatically.\nCheck the connection, then click Retry.", "Не удалось установить lmon автоматически.\nПроверьте соединение и нажмите «Повторить».")
               : (root.error !== "" ? "lmon: " + root.error : root.tr("lmon: waiting for sample", "lmon: ждём замер"))
             color: root.error !== "" ? root.critColor : root.idleColor
             font.family: Style.font.family
@@ -1986,7 +1989,7 @@ Item {
               Text {
                 id: tuiLabel
                 anchors.centerIn: parent
-                text: root.missingBinary ? root.tr("Install guide →", "Как установить →") : "lmon →"
+                text: root.missingBinary ? root.tr("Retry →", "Повторить →") : "lmon →"
                 color: root.okColor
                 font.family: Style.font.family
                 font.pixelSize: Style.font.body

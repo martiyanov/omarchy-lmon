@@ -3,6 +3,7 @@ import Quickshell.Io
 import qs.Ui
 import qs.Commons
 import qs.Commons as Commons
+import "History.js" as History
 
 BarWidget {
   id: root
@@ -14,6 +15,8 @@ BarWidget {
   property bool missingBinary: false
   property string focusId: ""
   property var history: ({})
+  property bool helperReady: false
+  property bool setupRunning: false
 
   readonly property string barItems: String(setting("items", "CMNTU"))
   readonly property string panelCols: String(setting("cols", "NGCLMITUS"))
@@ -72,6 +75,7 @@ BarWidget {
   }
   readonly property bool opened: panelLoader.item ? panelLoader.item.opened === true : false
   readonly property string lmonHelper: decodeURIComponent(String(Qt.resolvedUrl("bin/lmon")).replace(/^file:\/\//, ""))
+  readonly property string lmonInstaller: decodeURIComponent(String(Qt.resolvedUrl("Scripts/install-lmon.sh")).replace(/^file:\/\//, ""))
 
   // The bar can be transparent over any wallpaper, so use the contrast color
   // the bar computed for that background (not the theme-only foreground).
@@ -256,8 +260,21 @@ BarWidget {
     return stateColor(warning ? "warning" : "ok")
   }
 
+  function startSetup() {
+    if (setupProcess.running || root.helperReady) return
+    root.setupRunning = true
+    root.lastError = ""
+    root.missingBinary = false
+    setupProcess.running = true
+  }
+
+  function retrySetup() {
+    if (setupProcess.running) return
+    root.startSetup()
+  }
+
   function refresh() {
-    if (probe.running) return
+    if (!root.helperReady || probe.running) return
     probe.running = true
   }
 
@@ -276,27 +293,13 @@ BarWidget {
       root.lastError = ""
       root.missingBinary = false
       root.lastUpdate = Date.now()
-      var prev = root.history || ({})
-      var next = ({})
-      var wanted = tokens(root.panelCols)
-      for (var i = 0; i < data.columns.length; i++) {
-        var col = data.columns[i]
-        var id = String(col.id || "").toUpperCase()
-        if (id.length === 0) continue
-        // The payload is the union of bar items and popup columns. Only
-        // popup columns need history; otherwise an excluded NET column would
-        // keep drawing an old internet series.
-        if (wanted.indexOf(id) < 0) continue
-        var samples = prev[id] ? prev[id].slice(0) : []
-        var state = String(col.state || "blank")
-        if (state !== "no_sensor" && state !== "blank" && state !== "no_reply"
-            && col.value !== null && col.value !== undefined && isFinite(Number(col.value))) {
-          samples.push({ v: Number(col.value), s: state })
-          if (samples.length > root.historyLimit) samples.shift()
-        }
-        next[id] = samples
-      }
-      root.history = next
+      // The payload is the union of bar items and popup columns. Only popup
+      // columns need history; otherwise an excluded NET column would keep
+      // drawing an old internet series. History.advance records every cycle
+      // for every wanted column, including null gaps, so the rows share one
+      // time grid and an outage cannot make an old value look fresh.
+      root.history = History.advance(root.history || ({}), data.columns,
+        tokens(root.panelCols), root.historyLimit)
     } catch (e) {
       root.fail(root.tr("invalid JSON from lmon", "некорректный JSON от lmon"))
     }
@@ -356,12 +359,39 @@ BarWidget {
   }
   onHistoryChanged: syncPanel()
 
+  Component.onCompleted: root.startSetup()
+
+  // Poll only after the helper is installed and its checksum is verified.
+  // A download is never part of a measurement timeout.
   Timer {
     interval: root.pollMs
-    running: true
+    running: root.helperReady
     repeat: true
     triggeredOnStart: true
     onTriggered: root.refresh()
+  }
+
+  // Initial setup is a separate, bounded process. timeout(1) owns the whole
+  // process group, so killing a slow download cannot leave curl/tar behind.
+  Process {
+    id: setupProcess
+    command: ["/usr/bin/timeout", "--kill-after=5", "180", "/bin/sh", root.lmonInstaller]
+    onExited: function(exitCode) {
+      root.setupRunning = false
+      if (exitCode === 0) {
+        root.helperReady = true
+        root.lastError = ""
+        root.missingBinary = false
+      } else {
+        root.helperReady = false
+        root.fail(root.tr(exitCode === 124 || exitCode === 137
+          ? "lmon setup timed out — check the network and retry"
+          : "could not install lmon automatically — check the network and retry",
+          exitCode === 124 || exitCode === 137
+          ? "установка lmon не уложилась в отведённое время — проверьте сеть и повторите"
+          : "не удалось установить lmon автоматически — проверьте сеть и повторите"), true)
+      }
+    }
   }
 
   Timer {
@@ -388,7 +418,7 @@ BarWidget {
     onExited: function(exitCode) {
       // lmon may exit non-zero for warning/critical states; a valid JSON body
       // is still a successful reading. Only fail when no payload was parsed.
-      if (exitCode === 127 && root.payload === null) root.fail(root.tr("could not install lmon automatically — check the network and retry", "не удалось установить lmon автоматически — проверьте сеть и повторите"), true)
+      if (exitCode === 127 && root.payload === null) root.fail(root.tr("lmon helper is missing — use Retry", "helper lmon отсутствует — нажмите «Повторить»"), true)
       else if (exitCode !== 0 && root.payload === null) root.fail(root.tr("lmon exited with ", "lmon завершился с кодом ") + String(exitCode))
     }
   }
