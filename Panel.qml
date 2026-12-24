@@ -19,6 +19,21 @@ Item {
   property string focusId: ""
   property var history: ({})
 
+  readonly property string uiLanguage: String(Commons.I18n.language || "en").toLowerCase()
+  readonly property bool uiRussian: root.uiLanguage.indexOf("ru") === 0
+
+  function tr(en, ru) { return root.uiRussian ? ru : en }
+
+  // Russian plural forms: 1 замер / 2 замера / 5 замеров.
+  function ruPlural(n, one, few, many) {
+    var a = Math.abs(Number(n)) % 100
+    var b = a % 10
+    if (a > 10 && a < 20) return many
+    if (b > 1 && b < 5) return few
+    if (b === 1) return one
+    return many
+  }
+
   readonly property int panelWidth: Style.space(376)
   readonly property int panelPad: Style.spacing.popupPadding
   // KeyboardPanel already removes its own card padding from the area it
@@ -30,6 +45,7 @@ Item {
   // the window must not jump. The CPU chart is the flexible row and fills
   // whatever is left when the alert is absent.
   readonly property int panelHeight: Style.space(650)
+  readonly property int historyLimit: 30
 
   readonly property var percentIds: ({ C: true, M: true, S: true, U: true, I: true, P: true, B: true, F: true, K: true, E: true })
 
@@ -119,57 +135,57 @@ Item {
     var s = String(col.value)
     if (isPercent(col.id)) return s + "%"
     var id = String(col.id).toUpperCase()
-    if (id === "N" || id === "G" || id === "A") return s + "ms"
+    if (id === "N" || id === "G" || id === "A") return s + root.tr("ms", "мс")
     if (id === "T" || id === "H") return s + "°"
     return s
   }
 
   function labelText(col) {
     var id = String(col.id || "").toUpperCase()
-    if (id === "N") return "Internet"
-    if (id === "G") return "Gateway"
+    if (id === "N") return root.tr("Internet", "Интернет")
+    if (id === "G") return root.tr("Gateway", "Шлюз")
     if (id === "C") return "CPU"
-    if (id === "L") return "Load"
-    if (id === "M") return "Memory"
-    if (id === "T") return "CPU temp"
-    if (id === "U") return "Disk"
-    if (id === "S") return "Swap"
-    if (id === "I") return "I/O wait"
+    if (id === "L") return root.tr("Load", "Нагрузка")
+    if (id === "M") return root.tr("Memory", "Память")
+    if (id === "T") return root.tr("CPU temp", "Темп. CPU")
+    if (id === "U") return root.tr("Disk", "Диск")
+    if (id === "S") return root.tr("Swap", "Подкачка")
+    if (id === "I") return root.tr("I/O wait", "Ожидание I/O")
     if (id === "P") return "GPU"
-    if (id === "B") return "Battery"
-    if (id === "F") return "Fan"
-    if (id === "H") return "GPU temp"
-    if (id === "A") return "Disk latency"
-    if (id === "K") return "Disk busy"
-    if (id === "Q") return "Disk queue"
+    if (id === "B") return root.tr("Battery", "Батарея")
+    if (id === "F") return root.tr("Fan", "Вентилятор")
+    if (id === "H") return root.tr("GPU temp", "Темп. GPU")
+    if (id === "A") return root.tr("Disk latency", "Задержка диска")
+    if (id === "K") return root.tr("Disk busy", "Занятость диска")
+    if (id === "Q") return root.tr("Disk queue", "Очередь диска")
     if (id === "R") return "RX"
     if (id === "J") return "TX"
-    if (id === "E") return "Net err"
-    if (id === "W") return "GPU power"
-    if (id === "V") return "NVMe temp"
-    if (id === "Z") return "Memory pressure"
-    if (id === "O") return "Failed units"
-    if (id === "X") return "Reboot needed"
-    if (id === "PW") return "CPU power"
-    if (id === "WR") return "NVMe wear"
-    return String(col.head || col.id || "metric")
+    if (id === "E") return root.tr("Net err", "Ошибки сети")
+    if (id === "W") return root.tr("GPU power", "Мощность GPU")
+    if (id === "V") return root.tr("NVMe temp", "Темп. NVMe")
+    if (id === "Z") return root.tr("Memory pressure", "Нехватка памяти")
+    if (id === "O") return root.tr("Failed units", "Сбойные юниты")
+    if (id === "X") return root.tr("Reboot needed", "Требуется перезагрузка")
+    if (id === "PW") return root.tr("CPU power", "Мощность CPU")
+    if (id === "WR") return root.tr("NVMe wear", "Износ NVMe")
+    return String(col.head || col.id || root.tr("metric", "метрика"))
   }
 
   function readableName(col) {
     if (!col) return ""
     var id = String(col.id || "").toUpperCase()
-    if (id === "N") return "Internet latency"
-    if (id === "G") return "Gateway latency"
-    if (id === "C") return "CPU usage"
-    if (id === "L") return "Load average"
-    if (id === "M") return "Memory usage"
-    if (id === "T") return "CPU temperature"
-    if (id === "U") return "Disk usage"
-    if (id === "S") return "Swap usage"
-    if (id === "I") return "CPU I/O wait"
-    if (id === "P") return "GPU usage"
-    if (id === "H") return "GPU temperature"
-    if (id === "B") return "Battery"
+    if (id === "N") return root.tr("Internet latency", "Задержка интернета")
+    if (id === "G") return root.tr("Gateway latency", "Задержка шлюза")
+    if (id === "C") return root.tr("CPU usage", "Загрузка CPU")
+    if (id === "L") return root.tr("Load average", "Средняя нагрузка")
+    if (id === "M") return root.tr("Memory usage", "Занятая память")
+    if (id === "T") return root.tr("CPU temperature", "Температура CPU")
+    if (id === "U") return root.tr("Disk usage", "Занятость диска")
+    if (id === "S") return root.tr("Swap usage", "Использование подкачки")
+    if (id === "I") return root.tr("CPU I/O wait", "Ожидание ввода-вывода CPU")
+    if (id === "P") return root.tr("GPU usage", "Загрузка GPU")
+    if (id === "H") return root.tr("GPU temperature", "Температура GPU")
+    if (id === "B") return root.tr("Battery", "Батарея")
     return labelText(col)
   }
 
@@ -220,7 +236,7 @@ Item {
   function numberWithUnit(value, id) {
     var s = String(value)
     var key = String(id || "").toUpperCase()
-    if (key === "N" || key === "G" || key === "A") return s + " ms"
+    if (key === "N" || key === "G" || key === "A") return s + root.tr(" ms", " мс")
     if (key === "T" || key === "H") return s + "°"
     if (isPercent(key)) return s + "%"
     return s
@@ -236,27 +252,42 @@ Item {
   }
 
   function alertHeadline(col) {
-    if (!col) return "All clear"
+    if (!col) return root.tr("All clear", "Всё в порядке")
     var id = String(col.id || "").toUpperCase()
     var state = String(col.state || "blank")
     if (state === "no_reply") {
-      if (id === "N") return "Internet is not responding"
-      if (id === "G") return "Gateway is not responding"
-      return root.readableName(col) + " has no reply"
+      if (id === "N") return root.tr("Internet is not responding", "Интернет не отвечает")
+      if (id === "G") return root.tr("Gateway is not responding", "Шлюз не отвечает")
+      return root.uiRussian ? root.readableName(col) + " не отвечает" : root.readableName(col) + " has no reply"
     }
-    if (id === "B") return "Battery is low"
+    if (id === "B") return root.tr("Battery is low", "Батарея разряжена")
+    if (root.uiRussian) {
+      if (id === "C") return "CPU загружен"
+      if (id === "T") return "CPU перегревается"
+      if (id === "L") return "Большая нагрузка на CPU"
+      if (id === "M") return "Мало памяти"
+      if (id === "U") return "Мало места на диске"
+      if (id === "S") return "Подкачка заполнена"
+      if (id === "I") return "CPU ждёт ввода-вывода"
+      if (id === "P") return "GPU загружен"
+      if (id === "H") return "GPU перегревается"
+      if (id === "F") return "Высокая скорость вентилятора"
+      return root.readableName(col) + ": выше нормы"
+    }
     return root.readableName(col) + " is high"
   }
 
   function alertSentence(col) {
     if (!col) return ""
-    if (String(col.state || "blank") === "no_reply") return "No reply from the probe."
+    if (String(col.state || "blank") === "no_reply") return root.tr("No reply from the probe.", "Зонд не получил ответа.")
     var lim = root.limitTextFor(col)
     if (lim !== "") {
-      var grade = root.severityRank(String(col.state || "blank")) >= 3 ? "critical" : "warning"
-      return "At or above the " + lim + " " + grade + " threshold."
+      var critical = root.severityRank(String(col.state || "blank")) >= 3
+      if (root.uiRussian)
+        return (critical ? "Достигнут критический порог " : "Достигнут порог предупреждения ") + lim + "."
+      return "At or above the " + lim + " " + (critical ? "critical" : "warning") + " threshold."
     }
-    return "Out of range."
+    return root.tr("Out of range.", "Вне нормы.")
   }
 
   function isPrimary(id) {
@@ -335,7 +366,7 @@ Item {
 
   readonly property string summaryTitle: {
     if (!root.rows.length) return ""
-    if (!root.primaryIssue) return "All clear"
+    if (!root.primaryIssue) return root.tr("All clear", "Всё в порядке")
     return root.alertHeadline(root.primaryIssue)
   }
 
@@ -347,14 +378,14 @@ Item {
         var s = String(root.rows[i].state || "blank")
         if (s === "no_sensor" || s === "blank") na++
       }
-      var text = root.okCount + " in normal range"
-      if (na > 0) text += " · " + na + " N/A"
+      var text = root.uiRussian ? root.okCount + " в норме" : root.okCount + " in normal range"
+      if (na > 0) text += root.uiRussian ? " · " + na + " н/д" : " · " + na + " N/A"
       return text
     }
     // The value and the limit are shown once, inside the alert card.
     // The header only names the culprit; do not repeat the same number here.
     var detail = ""
-    if (root.issueCount > 1) detail = "+" + (root.issueCount - 1) + " more"
+    if (root.issueCount > 1) detail = root.uiRussian ? "+" + (root.issueCount - 1) + " ещё" : "+" + (root.issueCount - 1) + " more"
     return detail
   }
 
@@ -386,6 +417,8 @@ Item {
   readonly property bool hasCpuGroup: root.hasGroup(["C", "T", "L", "I"])
   readonly property bool hasStorageGroup: root.hasGroup(["M", "S", "U"])
   readonly property bool hasNetworkGroup: root.hasGroup(["N", "G"])
+  readonly property bool networkHasBoth: root.netCol !== null && root.gatewayCol !== null
+  readonly property int networkLinkWidth: Math.max(0, Math.floor((root.contentWidth - 3 * Style.space(64) - 4 * Style.space(4)) / 2))
 
   readonly property bool cpuAlertShown: {
     if (!root.primaryIssue) return false
@@ -407,7 +440,7 @@ Item {
   readonly property var cpuStatModel: {
     var out = []
     var ids = ["C", "T", "L"]
-    var names = ["CPU", "temp", "load"]
+    var names = root.uiRussian ? ["CPU", "темп.", "нагрузка"] : ["CPU", "temp", "load"]
     for (var i = 0; i < ids.length; i++) {
       if (ids[i] === "T" && !root.tempAvailable) continue
       var col = root.rowById[ids[i]]
@@ -438,16 +471,23 @@ Item {
   }
 
   function cpuLegend() {
-    return root.cpuCol ? "CPU usage" : ""
+    return root.cpuCol ? root.tr("CPU usage", "Загрузка CPU") : ""
   }
 
   function cpuAlertPhrase() {
     if (!root.cpuFocusCol) return ""
     var id = String(root.cpuFocusCol.id || "").toUpperCase()
-    if (id === "T") return "CPU is getting hot"
-    if (id === "C") return "CPU is working hard"
-    if (id === "I") return "CPU is waiting on input/output"
-    if (id === "L") return "CPU queue is long"
+    if (root.uiRussian) {
+      if (id === "T") return "CPU перегревается"
+      if (id === "C") return "CPU сильно загружен"
+      if (id === "I") return "CPU ждёт ввода-вывода"
+      if (id === "L") return "Очередь CPU большая"
+    } else {
+      if (id === "T") return "CPU is getting hot"
+      if (id === "C") return "CPU is working hard"
+      if (id === "I") return "CPU is waiting on input/output"
+      if (id === "L") return "CPU queue is long"
+    }
     return root.alertHeadline(root.cpuFocusCol)
   }
 
@@ -471,7 +511,11 @@ Item {
 
   function histCaption(ids, noun) {
     var n = root.histCount(ids)
-    if (n < 2) return "history · collecting…"
+    if (n < 2) return root.tr("history · collecting…", "история · сбор…")
+    if (root.uiRussian) {
+      var forms = noun === "pings" ? ["пинг", "пинга", "пингов"] : ["замер", "замера", "замеров"]
+      return "последние " + n + " " + root.ruPlural(n, forms[0], forms[1], forms[2])
+    }
     return "last " + n + " " + noun
   }
 
@@ -490,7 +534,6 @@ Item {
     var offset = span - samples.length
     var base = root.chartY(minV, minV, maxV, h)
     ctx.save()
-    ctx.fillStyle = color
     for (var i = 0; i < samples.length; i++) {
       var value = Number(samples[i].v)
       if (!isFinite(value)) continue
@@ -498,6 +541,10 @@ Item {
       var barH = Math.round(base - y)
       if (barH < 1) continue
       var x = Math.round((i + offset) * slot + (slot - barW) / 2)
+      // Colour each historical sample by its own state: one high sample must
+      // not repaint the whole history red.
+      var sampleState = String(samples[i].s || "")
+      ctx.fillStyle = sampleState === "" ? color : root.quietStateColor(sampleState)
       ctx.fillRect(x, Math.round(y), barW, barH)
     }
     ctx.restore()
@@ -530,7 +577,7 @@ Item {
 
     ctx.save()
     ctx.translate(axisLeft, 0)
-    root.paintHistogram(ctx, cS, Math.max(1, cS.length), plotW, h, 0, 100, cColor)
+    root.paintHistogram(ctx, cS, root.historyLimit, plotW, h, 0, 100, cColor)
     ctx.restore()
 
     ctx.save()
@@ -563,8 +610,8 @@ Item {
     ctx.reset()
     var nS = root.histFor("N")
     var gS = root.histFor("G")
-    var span = Math.max(nS.length, gS.length)
-    if (span === 0) return
+    if (Math.max(nS.length, gS.length) === 0) return
+    var span = root.historyLimit
     var axisLeft = Style.space(38)
     var plotW = Math.max(10, w - axisLeft)
     var axisFont = "600 " + Style.font.body + "px " + Style.font.family
@@ -606,9 +653,6 @@ Item {
     ctx.save()
     ctx.font = axisFont
     ctx.textBaseline = "middle"
-    ctx.textAlign = "right"
-    ctx.fillStyle = root.tint(Commons.Color.popups.text, 0.64)
-    ctx.fillText("limits " + warnAt + " / " + critAt + " ms", w, 6)
     ctx.textAlign = "left"
     ctx.fillStyle = axisInk
     // At a high scale the bottom ticks get closer than one line of text.
@@ -624,13 +668,11 @@ Item {
       var tickY = root.chartY(tick, 0, scaleMax, h)
       if (lastLabelY > -500 && Math.abs(tickY - lastLabelY) < Style.font.body * 1.25) continue
       lastLabelY = tickY
-      var label = String(tick) + (tick === scaleMax ? "ms" : "")
+      var label = String(tick) + (tick === scaleMax ? root.tr("ms", "мс") : "")
       ctx.fillText(label, 0, tickY)
     }
     ctx.restore()
 
-    var nColor = root.quietStateColor(root.netCol ? String(root.netCol.state || "blank") : "blank")
-    var gColor = root.quietStateColor(root.gatewayCol ? String(root.gatewayCol.state || "blank") : "blank")
     var both = root.netCol !== null && root.gatewayCol !== null
     var slot = plotW / Math.max(1, span)
     var groupW = Math.max(2, Math.floor(slot * 0.82))
@@ -655,12 +697,16 @@ Item {
     for (var i = 0; i < span; i++) {
       if (both) {
         var groupX = i * slot + (slot - groupW) / 2
-        if (i >= nOff) drawBar(groupX, nS[i - nOff].v, netW, nColor)
-        if (i >= gOff) drawBar(groupX + netW + innerGap, gS[i - gOff].v, gatewayW, gColor)
+        if (i >= nOff) drawBar(groupX, nS[i - nOff].v, netW,
+          root.quietStateColor(String(nS[i - nOff].s || "ok")))
+        if (i >= gOff) drawBar(groupX + netW + innerGap, gS[i - gOff].v, gatewayW,
+          root.quietStateColor(String(gS[i - gOff].s || "ok")))
       } else if (root.netCol !== null) {
-        if (i >= nOff) drawBar(i * slot + (slot - singleW) / 2, nS[i - nOff].v, singleW, nColor)
+        if (i >= nOff) drawBar(i * slot + (slot - singleW) / 2, nS[i - nOff].v, singleW,
+          root.quietStateColor(String(nS[i - nOff].s || "ok")))
       } else {
-        if (i >= gOff) drawBar(i * slot + (slot - singleW) / 2, gS[i - gOff].v, singleW, gColor)
+        if (i >= gOff) drawBar(i * slot + (slot - singleW) / 2, gS[i - gOff].v, singleW,
+          root.quietStateColor(String(gS[i - gOff].s || "ok")))
       }
     }
     ctx.restore()
@@ -753,18 +799,33 @@ Item {
     var r = Math.min(w, h) * 0.40
     ctx.save()
     ctx.strokeStyle = color
-    ctx.fillStyle = root.tint(color, 0.16)
+    ctx.fillStyle = root.tint(color, 0.10)
     ctx.lineWidth = 1.5
+    ctx.lineJoin = "round"
+    ctx.lineCap = "round"
     ctx.beginPath()
     ctx.arc(cx, cy, r, 0, Math.PI * 2)
     ctx.fill()
     ctx.stroke()
+    // Symmetric central meridian (a lens, not an off-centre ellipse).
     ctx.beginPath()
-    ctx.ellipse(cx, cy, r * 0.44, r, 0, 0, Math.PI * 2)
+    ctx.moveTo(cx, cy - r)
+    ctx.bezierCurveTo(cx + r * 0.52, cy - r * 0.40, cx + r * 0.52, cy + r * 0.40, cx, cy + r)
+    ctx.bezierCurveTo(cx - r * 0.52, cy + r * 0.40, cx - r * 0.52, cy - r * 0.40, cx, cy - r)
     ctx.stroke()
     ctx.beginPath()
     ctx.moveTo(cx - r, cy)
     ctx.lineTo(cx + r, cy)
+    ctx.stroke()
+    // Two latitude chords clipped to the circle.
+    var lat = r * 0.45
+    var chord = Math.sqrt(Math.max(0, r * r - lat * lat))
+    ctx.lineWidth = 1.2
+    ctx.beginPath()
+    ctx.moveTo(cx - chord, cy - lat)
+    ctx.lineTo(cx + chord, cy - lat)
+    ctx.moveTo(cx - chord, cy + lat)
+    ctx.lineTo(cx + chord, cy + lat)
     ctx.stroke()
     ctx.restore()
   }
@@ -793,35 +854,27 @@ Item {
   function netLegend() {
     var n = root.netCol !== null
     var g = root.gatewayCol !== null
-    if (n && g) return "wide internet · narrow gateway"
-    if (n) return "internet"
-    if (g) return "gateway"
+    if (n && g) return root.tr("wide internet · narrow gateway", "интернет шире · шлюз уже")
+    if (n) return root.tr("internet", "интернет")
+    if (g) return root.tr("gateway", "шлюз")
     return ""
   }
 
   function gatewayCaption() {
     if (!root.gatewayCol) return ""
-    return root.hideValueFor("G") ? "GTW" : "GTW " + root.valueText(root.gatewayCol)
+    return root.hideValueFor("G") ? "" : root.valueText(root.gatewayCol)
   }
 
   function networkCaption() {
     if (!root.netCol) return ""
-    return root.hideValueFor("N") ? "NET" : "NET " + root.valueText(root.netCol)
+    return root.hideValueFor("N") ? "" : root.valueText(root.netCol)
   }
 
   function netSubtitle() {
     var out = []
-    if (root.gatewayCol !== null) out.push("gateway")
-    if (root.netCol !== null) out.push("internet")
-    return out.length > 0 ? "ping: " + out.join(" → ") : ""
-  }
-
-  function sampledAt() {
-    var raw = root.payload && root.payload.time
-    if (!raw) return ""
-    var d = new Date(String(raw))
-    if (isNaN(d.getTime())) return ""
-    return Qt.formatTime(d, "HH:mm")
+    if (root.gatewayCol !== null) out.push(root.tr("gateway", "шлюз"))
+    if (root.netCol !== null) out.push(root.tr("internet", "интернет"))
+    return out.length > 0 ? root.tr("ping: ", "пинг: ") + out.join(" → ") : ""
   }
 
   function open(payloadJson) {
@@ -910,7 +963,7 @@ Item {
             }
 
             Text {
-              text: "system pulse"
+              text: root.tr("system pulse", "системный пульс")
               color: root.faintText
               font.family: Style.font.family
               font.pixelSize: Style.font.bodySmall
@@ -919,14 +972,6 @@ Item {
             }
 
             Item { Layout.fillWidth: true }
-
-            Text {
-              text: root.sampledAt()
-              color: root.faintText
-              font.family: Style.font.family
-              font.pixelSize: Style.font.bodySmall
-              Layout.alignment: Qt.AlignVCenter
-            }
 
             Text {
               text: "×"
@@ -1112,7 +1157,7 @@ Item {
 
                     Text {
                       Layout.alignment: Qt.AlignHCenter
-                      text: "TEMP"
+                      text: root.tr("TEMP", "ТЕМП.")
                       color: root.faintText
                       font.family: Style.font.family
                       font.pixelSize: Style.font.bodySmall
@@ -1158,8 +1203,8 @@ Item {
 
                     Text {
                       text: root.cpuFocusId === "C"
-                        ? "CPU usage"
-                        : "CPU usage " + (root.cpuCol ? root.valueText(root.cpuCol) : "·")
+                        ? root.tr("CPU usage", "Загрузка CPU")
+                        : root.tr("CPU usage ", "Загрузка CPU ") + (root.cpuCol ? root.valueText(root.cpuCol) : "·")
                       color: root.stateColor(root.cpuCol ? root.cpuCol.state : "blank")
                       font.family: Style.font.family
                       font.pixelSize: Style.font.bodySmall
@@ -1194,7 +1239,7 @@ Item {
                     }
 
                     Text {
-                      text: "CPU waiting on input/output " + (root.iowaitCol ? root.valueText(root.iowaitCol) : "·")
+                      text: root.tr("CPU waiting on input/output ", "CPU ждёт ввода-вывода ") + (root.iowaitCol ? root.valueText(root.iowaitCol) : "·")
                       color: root.stateColor(root.iowaitCol ? root.iowaitCol.state : "blank")
                       font.family: Style.font.family
                       font.pixelSize: Style.font.bodySmall
@@ -1215,7 +1260,7 @@ Item {
                     }
 
                     Text {
-                      text: "Load average " + (root.loadCol ? root.valueText(root.loadCol) : "·")
+                      text: root.tr("Load average ", "Средняя нагрузка ") + (root.loadCol ? root.valueText(root.loadCol) : "·")
                       color: root.stateColor(root.loadCol ? root.loadCol.state : "blank")
                       font.family: Style.font.family
                       font.pixelSize: Style.font.bodySmall
@@ -1389,7 +1434,7 @@ Item {
             Layout.topMargin: Style.space(5)
 
             Text {
-              text: "MEMORY & STORAGE"
+              text: root.tr("MEMORY & STORAGE", "ПАМЯТЬ И ДИСК")
               color: root.mutedText
               font.family: Style.font.family
               font.pixelSize: Style.font.body
@@ -1397,14 +1442,6 @@ Item {
               font.letterSpacing: 0.6
             }
 
-            Text {
-              text: "RAM · swap · root disk"
-              color: root.faintText
-              font.family: Style.font.family
-              font.pixelSize: Style.font.bodySmall
-              elide: Text.ElideRight
-              Layout.fillWidth: true
-            }
           }
 
           RowLayout {
@@ -1436,7 +1473,7 @@ Item {
                   spacing: Style.space(3)
 
                   Text {
-                    text: "RAM"
+                    text: root.tr("RAM", "ОЗУ")
                     color: root.tint(Commons.Color.popups.text, 0.88)
                     font.family: Style.font.family
                     font.pixelSize: Style.font.subtitle
@@ -1470,7 +1507,7 @@ Item {
                 }
 
                 Text {
-                  text: "used"
+                  text: root.tr("used", "занято")
                   color: root.faintText
                   font.family: Style.font.family
                   font.pixelSize: Style.font.bodySmall
@@ -1503,7 +1540,7 @@ Item {
                   spacing: Style.space(3)
 
                   Text {
-                    text: "Swap"
+                    text: root.tr("Swap", "Подкачка")
                     color: root.tint(Commons.Color.popups.text, 0.88)
                     font.family: Style.font.family
                     font.pixelSize: Style.font.subtitle
@@ -1537,7 +1574,7 @@ Item {
                 }
 
                 Text {
-                  text: "on disk"
+                  text: root.tr("on disk", "на диске")
                   color: root.faintText
                   font.family: Style.font.family
                   font.pixelSize: Style.font.bodySmall
@@ -1570,7 +1607,7 @@ Item {
                   spacing: Style.space(3)
 
                   Text {
-                    text: "Disk"
+                    text: root.tr("Disk", "Диск")
                     color: root.tint(Commons.Color.popups.text, 0.88)
                     font.family: Style.font.family
                     font.pixelSize: Style.font.subtitle
@@ -1604,7 +1641,7 @@ Item {
                 }
 
                 Text {
-                  text: "root volume"
+                  text: root.tr("root volume", "корневой раздел")
                   color: root.faintText
                   font.family: Style.font.family
                   font.pixelSize: Style.font.bodySmall
@@ -1621,7 +1658,7 @@ Item {
             Layout.topMargin: Style.space(5)
 
             Text {
-              text: "NETWORK CHECKS"
+              text: root.tr("NETWORK CHECKS", "ПРОВЕРКА СЕТИ")
               color: root.mutedText
               font.family: Style.font.family
               font.pixelSize: Style.font.body
@@ -1652,7 +1689,7 @@ Item {
               spacing: 0
 
               Text {
-                text: "You"
+                text: root.tr("You", "Вы")
                 color: root.tint(Commons.Color.popups.text, 0.88)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.subtitle
@@ -1661,7 +1698,7 @@ Item {
               }
 
               Text {
-                text: "local"
+                text: root.tr("local", "локально")
                 color: root.faintText
                 font.family: Style.font.family
                 font.pixelSize: Style.font.bodySmall
@@ -1671,10 +1708,23 @@ Item {
 
             ColumnLayout {
               visible: root.gatewayCol !== null
-              Layout.fillWidth: true
+              Layout.fillWidth: !root.networkHasBoth
+              Layout.preferredWidth: root.networkHasBoth ? root.networkLinkWidth : -1
+              Layout.minimumWidth: root.networkHasBoth ? root.networkLinkWidth : -1
+              Layout.maximumWidth: root.networkHasBoth ? root.networkLinkWidth : Number.POSITIVE_INFINITY
               Layout.alignment: Qt.AlignVCenter
               spacing: Style.space(2)
 
+              Text {
+                text: root.gatewayCaption()
+                visible: text !== ""
+                color: root.quietStateColor(root.gatewayCol ? root.gatewayCol.state : "blank")
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+                font.bold: true
+                horizontalAlignment: Text.AlignHCenter
+                Layout.alignment: Qt.AlignHCenter
+              }
 
               Canvas {
                 id: gatewayLink
@@ -1706,7 +1756,7 @@ Item {
               }
 
               Text {
-                text: "Gateway"
+                text: root.tr("Gateway", "Шлюз")
                 color: root.tint(Commons.Color.popups.text, 0.88)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.subtitle
@@ -1714,22 +1764,27 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
               }
 
-              Text {
-                text: root.gatewayCaption()
-                color: root.quietStateColor(root.gatewayCol ? root.gatewayCol.state : "blank")
-                font.family: Style.font.family
-                font.pixelSize: Style.font.bodySmall
-                horizontalAlignment: Text.AlignHCenter
-                Layout.fillWidth: true
-              }
             }
 
             ColumnLayout {
               visible: root.netCol !== null
-              Layout.fillWidth: true
+              Layout.fillWidth: !root.networkHasBoth
+              Layout.preferredWidth: root.networkHasBoth ? root.networkLinkWidth : -1
+              Layout.minimumWidth: root.networkHasBoth ? root.networkLinkWidth : -1
+              Layout.maximumWidth: root.networkHasBoth ? root.networkLinkWidth : Number.POSITIVE_INFINITY
               Layout.alignment: Qt.AlignVCenter
               spacing: Style.space(2)
 
+              Text {
+                text: root.networkCaption()
+                visible: text !== ""
+                color: root.quietStateColor(root.netCol ? root.netCol.state : "blank")
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+                font.bold: true
+                horizontalAlignment: Text.AlignHCenter
+                Layout.alignment: Qt.AlignHCenter
+              }
 
               Canvas {
                 id: internetLink
@@ -1761,7 +1816,7 @@ Item {
               }
 
               Text {
-                text: "Internet"
+                text: root.tr("Internet", "Интернет")
                 color: root.tint(Commons.Color.popups.text, 0.88)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.subtitle
@@ -1769,14 +1824,6 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
               }
 
-              Text {
-                text: root.networkCaption()
-                color: root.quietStateColor(root.netCol ? root.netCol.state : "blank")
-                font.family: Style.font.family
-                font.pixelSize: Style.font.bodySmall
-                horizontalAlignment: Text.AlignHCenter
-                Layout.fillWidth: true
-              }
             }
           }
 
@@ -1804,7 +1851,7 @@ Item {
             Text {
               anchors.centerIn: parent
               visible: root.histCount(["N", "G"]) < 2
-              text: "collecting ping history…"
+              text: root.tr("collecting ping history…", "собираем историю пингов…")
               color: root.faintText
               font.family: Style.font.family
               font.pixelSize: Style.font.bodySmall
@@ -1839,7 +1886,7 @@ Item {
           // ---------------------------------------------------- other metrics
           Text {
             visible: root.otherRows.length > 0
-            text: "OTHER"
+            text: root.tr("OTHER", "ПРОЧЕЕ")
             color: root.mutedText
             font.family: Style.font.family
             font.pixelSize: Style.font.body
@@ -1901,8 +1948,8 @@ Item {
             visible: root.rows.length === 0
             Layout.fillWidth: true
             text: root.missingBinary
-              ? "lmon could not be installed automatically.\nCheck the connection, then click again."
-              : (root.error !== "" ? "lmon: " + root.error : "lmon: waiting for sample")
+              ? root.tr("lmon could not be installed automatically.\nCheck the connection, then click again.", "Не удалось установить lmon автоматически.\nПроверьте соединение и нажмите ещё раз.")
+              : (root.error !== "" ? "lmon: " + root.error : root.tr("lmon: waiting for sample", "lmon: ждём замер"))
             color: root.error !== "" ? root.critColor : root.idleColor
             font.family: Style.font.family
             font.pixelSize: Style.font.body
@@ -1917,7 +1964,7 @@ Item {
             Layout.topMargin: Style.space(5)
 
             Text {
-              text: "Esc · close"
+              text: root.tr("Esc · close", "Esc · закрыть")
               color: root.faintText
               font.family: Style.font.family
               font.pixelSize: Style.font.bodySmall
@@ -1939,7 +1986,7 @@ Item {
               Text {
                 id: tuiLabel
                 anchors.centerIn: parent
-                text: root.missingBinary ? "Install guide →" : "lmon →"
+                text: root.missingBinary ? root.tr("Install guide →", "Как установить →") : "lmon →"
                 color: root.okColor
                 font.family: Style.font.family
                 font.pixelSize: Style.font.body
@@ -1956,6 +2003,7 @@ Item {
             }
           }
         }
+
       }
     }
   }

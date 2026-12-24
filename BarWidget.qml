@@ -20,6 +20,56 @@ BarWidget {
   readonly property string barStyle: String(setting("style", "blocks")).toLowerCase() === "text" ? "text" : "blocks"
   readonly property int pollMs: Math.max(1000, Number(setting("interval", 5)) * 1000)
   readonly property int historyLimit: 30
+
+  readonly property string uiLanguage: String(Commons.I18n.language || "en").toLowerCase()
+  readonly property bool uiRussian: root.uiLanguage.indexOf("ru") === 0
+
+  function tr(en, ru) { return root.uiRussian ? ru : en }
+
+  function displayName(col) {
+    if (!col) return ""
+    if (!root.uiRussian) return String(col.head || col.id || "")
+    var id = String(col.id || "").toUpperCase()
+    if (id === "N") return "Интернет"
+    if (id === "G") return "Шлюз"
+    if (id === "C") return "CPU"
+    if (id === "L") return "Нагрузка"
+    if (id === "M") return "Память"
+    if (id === "T") return "Темп. CPU"
+    if (id === "U") return "Диск"
+    if (id === "S") return "Подкачка"
+    if (id === "I") return "Ожидание I/O"
+    if (id === "P") return "GPU"
+    if (id === "B") return "Батарея"
+    if (id === "F") return "Вентилятор"
+    if (id === "H") return "Темп. GPU"
+    if (id === "A") return "Задержка диска"
+    if (id === "K") return "Занятость диска"
+    if (id === "Q") return "Очередь диска"
+    if (id === "R") return "RX"
+    if (id === "J") return "TX"
+    if (id === "E") return "Ошибки сети"
+    if (id === "W") return "Мощность GPU"
+    if (id === "V") return "Темп. NVMe"
+    if (id === "Z") return "Нехватка памяти"
+    if (id === "O") return "Сбойные юниты"
+    if (id === "X") return "Требуется перезагрузка"
+    if (id === "PW") return "Мощность CPU"
+    if (id === "WR") return "Износ NVMe"
+    return String(col.head || col.id || "")
+  }
+
+  function stateLabel(state) {
+    var value = String(state || "blank")
+    if (!root.uiRussian) return value
+    if (value === "ok") return "норма"
+    if (value === "warning") return "внимание"
+    if (value === "critical") return "критично"
+    if (value === "no_reply") return "нет ответа"
+    if (value === "no_sensor") return "нет датчика"
+    if (value === "blank") return "нет данных"
+    return value
+  }
   readonly property bool opened: panelLoader.item ? panelLoader.item.opened === true : false
   readonly property string lmonHelper: decodeURIComponent(String(Qt.resolvedUrl("bin/lmon")).replace(/^file:\/\//, ""))
 
@@ -108,12 +158,12 @@ BarWidget {
     var s = String(col.value)
     if (isPercent(col.id)) return s + "%"
     var id = String(col.id).toUpperCase()
-    if (id === "N" || id === "G" || id === "A") return s + "ms"
+    if (id === "N" || id === "G" || id === "A") return s + root.tr("ms", "мс")
     return s
   }
 
   function itemText(col) {
-    var head = String(col.head || col.id)
+    var head = root.displayName(col)
     if (root.lastError !== "" || !root.payload) return head + " ·"
     return head + " " + valueText(col)
   }
@@ -161,32 +211,32 @@ BarWidget {
   }
 
   function itemTooltip(col) {
-    if (root.missingBinary) return "lmon setup failed — click for details"
-    if (root.lastError !== "") return "lmon: " + root.lastError + " — click for details"
-    if (!root.payload) return "lmon: waiting for first sample"
-    var head = String(col.head || col.id)
+    if (root.missingBinary) return root.tr("lmon setup failed — click for details", "lmon не установлен — нажмите для подробностей")
+    if (root.lastError !== "") return "lmon: " + root.lastError + root.tr(" — click for details", " — подробнее")
+    if (!root.payload) return root.tr("lmon: waiting for first sample", "lmon: ждём первый замер")
+    var head = root.displayName(col)
     if (col.value === null || col.value === undefined) {
-      return head + ": " + (String(col.state) === "no_sensor" ? "no sensor" : "no reply") + " — click for details"
+      return head + ": " + (String(col.state) === "no_sensor" ? root.tr("no sensor", "нет датчика") : root.tr("no reply", "нет ответа")) + root.tr(" — click for details", " — подробнее")
     }
-    return head + ": " + valueText(col) + " (" + String(col.state || "blank") + ") — click for details"
+    return head + ": " + root.valueText(col) + " (" + root.stateLabel(String(col.state || "blank")) + ")" + root.tr(" — click for details", " — подробнее")
   }
 
   function groupTooltip() {
-    if (root.missingBinary) return "lmon setup failed — click for details"
+    if (root.missingBinary) return root.tr("lmon setup failed — click for details", "lmon не установлен — нажмите для подробностей")
     if (root.lastError !== "") return "lmon: " + root.lastError
-    if (!root.payload) return "lmon: waiting for first sample"
+    if (!root.payload) return root.tr("lmon: waiting for first sample", "lmon: ждём первый замер")
     var parts = []
     for (var i = 0; i < root.barRows.length; i++) {
       var col = root.barRows[i]
-      var head = String(col.head || col.id || "")
+      var head = root.displayName(col)
       if (col.missing === true) { parts.push(head + ": —"); continue }
       if (col.value === null || col.value === undefined) {
-        parts.push(head + ": " + (String(col.state) === "no_sensor" ? "no sensor" : "no reply"))
+        parts.push(head + ": " + (String(col.state) === "no_sensor" ? root.tr("no sensor", "нет датчика") : root.tr("no reply", "нет ответа")))
       } else {
-        parts.push(head + ": " + valueText(col) + " (" + String(col.state || "blank") + ")")
+        parts.push(head + ": " + root.valueText(col) + " (" + root.stateLabel(String(col.state || "blank")) + ")")
       }
     }
-    return parts.join("\n") + "\nclick for details"
+    return parts.join("\n") + root.tr("\nclick for details", "\nнажмите для подробностей")
   }
 
   function groupText() {
@@ -248,7 +298,7 @@ BarWidget {
       }
       root.history = next
     } catch (e) {
-      root.fail("invalid JSON from lmon")
+      root.fail(root.tr("invalid JSON from lmon", "некорректный JSON от lmon"))
     }
   }
 
@@ -321,7 +371,7 @@ BarWidget {
     onTriggered: {
       if (probe.running) {
         probe.running = false
-        root.fail("lmon did not answer in time")
+        root.fail(root.tr("lmon did not answer in time", "lmon не ответил вовремя"))
       }
     }
   }
@@ -338,8 +388,8 @@ BarWidget {
     onExited: function(exitCode) {
       // lmon may exit non-zero for warning/critical states; a valid JSON body
       // is still a successful reading. Only fail when no payload was parsed.
-      if (exitCode === 127 && root.payload === null) root.fail("could not install lmon automatically — check the network and retry", true)
-      else if (exitCode !== 0 && root.payload === null) root.fail("lmon exited with " + String(exitCode))
+      if (exitCode === 127 && root.payload === null) root.fail(root.tr("could not install lmon automatically — check the network and retry", "не удалось установить lmon автоматически — проверьте сеть и повторите"), true)
+      else if (exitCode !== 0 && root.payload === null) root.fail(root.tr("lmon exited with ", "lmon завершился с кодом ") + String(exitCode))
     }
   }
 

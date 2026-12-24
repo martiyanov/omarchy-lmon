@@ -17,9 +17,17 @@ of truth.
 - normal state is muted; **only an indicator that crosses a threshold becomes a large coloured card**, with a plain-language sentence naming the culprit;
 - history: the last 30 samples are kept in memory for CPU usage, gateway and internet latency; temperature is shown as a current value (and thermometer when it matters);
 - theme: typography, corners, padding and bar size follow Omarchy's `Style` tokens; semantic state colours adapt to light and dark surfaces (see below);
+- language: popup labels, error text and hover tooltips follow the selected Omarchy language via `Commons.I18n.language`; Russian (`ru`) is included, English is the fallback, and switching language updates the open plugin live;
 - no text labels in the bar in the default `blocks` style; no separate settings window.
 
-![lmon in Omarchy: the compact All-clear popup on the jade wallpaper, with a five-column bar](preview.png)
+![lmon in Omarchy: the real popup, anchored at the upper right under the bar, with 30-sample CPU and ping histograms](preview.png)
+
+This is a real full-screen capture (nothing is re-composed or centered): the
+popup sits where the plugin actually opens it, below the bar on the right.
+[Close-up](docs/popup-closeup.png) · [Russian localization](docs/preview-ru.png).
+The marketplace uses the animated `preview.gif` as its root preview (full view
+→ close-up) and keeps the static screenshot available via its
+Animation / Screenshot switcher.
 
 Public repository: [martiyanov/omarchy-lmon](https://github.com/martiyanov/omarchy-lmon).
 
@@ -60,6 +68,17 @@ omarchy plugin remove io.github.martiyanov.lmon
 ```
 
 Or use **Super + Space → Setup → Plugins**.
+
+## Language
+
+Visible plugin strings use Omarchy's selected language (`Commons.I18n.language`),
+read from `~/.config/omarchy/language`. Russian is included: section headings,
+summary and alert sentences, thresholds, memory/network labels, history
+captions (with Russian plural forms), errors and bar hover text. Every lookup
+falls back to English for other languages. A language switch triggers a live
+UI update; no shell restart is needed.
+
+![lmon popup in Russian: «Всё в порядке», «ПАМЯТЬ И ДИСК», «ПРОВЕРКА СЕТИ», «последние 30 замеров»](docs/preview-ru.png)
 
 ## Settings
 
@@ -121,10 +140,11 @@ related signals:
 - **Memory & storage** — `RAM`, `Swap` (`on disk`) and `Disk` (`root volume`)
   in one row, without causal arrows: swap is not always the same disk as the
   root volume.
-- **Network checks** — `You → Gateway → Internet`; values sit beside their
-  node (`GTW 0 ms`, `NET 67 ms`), because NET is RTT to the internet from the
-  machine, not a per-hop latency. Below is the shared ping histogram: wide
-  Internet bars, narrow Gateway bars, on one ms axis with 150 / 300 ms limits.
+- **Network checks** — `You → Gateway → Internet`; the bare millisecond values
+  sit above the arrows (`0 ms`, `67 ms`) and are the RTT to the node on the
+  right, not a per-hop increment. Below is the shared ping histogram: wide
+  Internet bars, narrow Gateway bars, on one ms axis with 150 / 300 ms limits
+  shown directly on the axis.
 - **Other** — any non-default columns you add (`GPU`, `Battery`, `Fan`, disk
   latency, queues, RX/TX, …) appear in a compact secondary list.
 
@@ -162,8 +182,11 @@ gateway (`G`) and internet (`N`). History is local and in-memory only and
 starts again when the shell restarts. **Each bar is one sample** — no line
 between samples and no invented values in between. The caption shows how many
 samples are available (`last 18 samples`, `last 18 pings`), so a short history
-is never presented as a full one. Temperature is a current value, not a
-second historical scale.
+is never presented as a full one. The chart always reserves **30 slots** and
+fills them from the right as samples arrive, so the bar width does not change
+with history length. Each bar is coloured by the state saved with that
+sample: one high ping makes one warning/critical bar, not the whole history.
+Temperature is a current value, not a second historical scale.
 
 ### Colours and accessibility
 
