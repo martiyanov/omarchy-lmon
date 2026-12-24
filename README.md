@@ -47,9 +47,11 @@ The design rules behind the popup — sources, the four visual channels, and the
   Setup is separate from measurement: polling starts only after setup exits
   successfully. On failure the popup explains the problem and its button says
   **Retry**; there is no automatic download attempt every 5 s. Later runs
-  reuse the verified binary. The `--once --json --cols` contract is unchanged.
-  This first download needs network access (about 3.7 MB once); no PATH change
-  or package-manager step is involved.
+  reuse the verified binary. The terminal button and Enter are refused until
+  setup has verified the helper; if the helper later disappears, polling clears
+  readiness and shows Retry so setup can run again. The `--once --json --cols`
+  contract is unchanged. This first download needs network access (about
+  3.7 MB once); no PATH change or package-manager step is involved.
 - The pinned digests are also listed with the
   [lmon v1.57.4 release](https://github.com/martiyanov/lmon/releases/download/v1.57.4/lmon_linux_executables.sha256)
   (source commit `27f01f6e5c6de7f3d0b513d37184d25e7e34bcb4`) and recorded in
@@ -168,7 +170,7 @@ is deliberately muted: the popup should be quiet until a threshold is
 crossed.
 
 A short **`lmon →`** button launches the full TUI; Enter also launches it,
-Escape closes. The popup uses the standard `KeyboardPanel`, `Style.font`,
+Escape closes. Both do nothing until setup has verified the helper. The popup uses the standard `KeyboardPanel`, `Style.font`,
 `Style.cornerRadius` and spacing tokens from Omarchy.
 
 ### Thresholds and labels

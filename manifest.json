@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.martiyanov.lmon",
   "name": "lmon — system pulse",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "author": "martiyanov",
   "description": "System metrics right in your Omarchy bar. Calm when everything is fine, clear only when something needs attention. Installs the official lmon helper automatically on first use.",
   "kinds": [

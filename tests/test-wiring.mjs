@@ -26,3 +26,11 @@ test("missingBinary changes are synced into the panel (Retry after error)", () =
   assert.match(panel, /hostWidget\.retrySetup\(\)/);
   assert.match(panel, /Retry →/);
 });
+
+test("the TUI is never launched until setup has verified the helper", () => {
+  const qml = read("BarWidget.qml");
+  assert.match(qml, /if \(missing === true\) root\.helperReady = false/);
+  assert.match(qml, /if \(exitCode === 127\) root\.fail/);
+  const panel = read("Panel.qml");
+  assert.match(panel, /root\.hostWidget\.helperReady !== true/);
+});

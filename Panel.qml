@@ -904,6 +904,12 @@ Item {
       root.close()
       return
     }
+    // Enter and the lmon button must never launch a helper until setup has
+    // verified it (or while a retry is replacing it).
+    if (!root.hostWidget || root.hostWidget.helperReady !== true) {
+      root.close()
+      return
+    }
     Util.execArgv(["omarchy-launch-floating-terminal-with-presentation", root.lmonHelper || "lmon"])
     root.close()
   }

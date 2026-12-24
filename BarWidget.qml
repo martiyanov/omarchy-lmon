@@ -282,6 +282,7 @@ BarWidget {
     root.payload = null
     root.lastError = message
     root.missingBinary = missing === true
+    if (missing === true) root.helperReady = false
     root.lastUpdate = 0
   }
 
@@ -419,7 +420,10 @@ BarWidget {
     onExited: function(exitCode) {
       // lmon may exit non-zero for warning/critical states; a valid JSON body
       // is still a successful reading. Only fail when no payload was parsed.
-      if (exitCode === 127 && root.payload === null) root.fail(root.tr("lmon helper is missing — use Retry", "helper lmon отсутствует — нажмите «Повторить»"), true)
+      // 127 means the dispatcher could not find the helper. Always clear
+      // readiness and the previous payload, even when an old successful
+      // payload is still in memory; Retry needs helperReady=false to work.
+      if (exitCode === 127) root.fail(root.tr("lmon helper is missing — use Retry", "helper lmon отсутствует — нажмите «Повторить»"), true)
       else if (exitCode !== 0 && root.payload === null) root.fail(root.tr("lmon exited with ", "lmon завершился с кодом ") + String(exitCode))
     }
   }
