@@ -44,7 +44,7 @@ The design rules behind the popup — sources, the four visual channels, and the
   published SHA-256 of both the tarball and the executable, and installs it
   to `${XDG_DATA_HOME:-$HOME/.local/share}/omarchy-lmon/lmon`. Later runs reuse
   that binary. The `--once --json --cols` contract is unchanged. This first
-  download needs network access (about 3.7 MB once); no PATH change, sudo or
+  download needs network access (about 3.7 MB once); no PATH change or
   package-manager step is involved.
 - The pinned digests are also listed with the
   [lmon v1.57.4 release](https://github.com/martiyanov/lmon/releases/download/v1.57.4/lmon_linux_executables.sha256)
