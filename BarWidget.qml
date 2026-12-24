@@ -13,11 +13,13 @@ BarWidget {
   property double lastUpdate: 0
   property bool missingBinary: false
   property string focusId: ""
+  property var history: ({})
 
-  readonly property string barItems: String(setting("items", "CM"))
-  readonly property string panelCols: String(setting("cols", "NGCLMTUS"))
+  readonly property string barItems: String(setting("items", "CMNTU"))
+  readonly property string panelCols: String(setting("cols", "NGCLMITUS"))
   readonly property string barStyle: String(setting("style", "blocks")).toLowerCase() === "text" ? "text" : "blocks"
   readonly property int pollMs: Math.max(1000, Number(setting("interval", 5)) * 1000)
+  readonly property int historyLimit: 30
   readonly property bool opened: panelLoader.item ? panelLoader.item.opened === true : false
   readonly property string lmonHelper: decodeURIComponent(String(Qt.resolvedUrl("bin/lmon")).replace(/^file:\/\//, ""))
 
@@ -65,7 +67,7 @@ BarWidget {
 
   readonly property var barRows: {
     var ids = tokens(root.barItems)
-    if (ids.length === 0) ids = ["C", "M"]
+    if (ids.length === 0) ids = ["C", "M", "N", "T", "U"]
     var out = []
     for (var i = 0; i < ids.length; i++) {
       var c = columnFor(ids[i])
@@ -74,6 +76,42 @@ BarWidget {
     }
     return out
   }
+
+  // One short label in the bar helps a new user identify the culprit without
+  // remembering the five-column order. Its width is reserved in every state,
+  // so the bar never shifts when a warning appears.
+  readonly property int alertLabelWidth: Style.space(30)
+  readonly property var barAlertRow: {
+    // Mirror Panel.primaryIssue: by severity, then by the popup column order.
+    // Otherwise the bar could label CPU while the popup names Internet.
+    var best = null
+    var bestRank = 0
+    var ids = tokens(root.panelCols)
+    for (var i = 0; i < ids.length; i++) {
+      var row = columnFor(ids[i])
+      if (!row) continue
+      var state = String(row.state || "blank")
+      var rank = state === "critical" || state === "no_reply" ? 3
+        : (state === "warning" ? 2 : 0)
+      if (rank > bestRank) {
+        bestRank = rank
+        best = row
+      }
+    }
+    if (best) return best
+    for (var j = 0; j < root.barRows.length; j++) {
+      var s2 = String(root.barRows[j].state || "blank")
+      var r2 = s2 === "critical" || s2 === "no_reply" ? 3 : (s2 === "warning" ? 2 : 0)
+      if (r2 > bestRank) { bestRank = r2; best = root.barRows[j] }
+    }
+    return best
+  }
+  readonly property string barAlertLabel: root.barAlertRow
+    ? String(root.barAlertRow.head || root.barAlertRow.id || "").toUpperCase()
+    : ""
+  readonly property color barAlertColor: root.barAlertRow
+    ? root.stateColor(String(root.barAlertRow.state || "blank"))
+    : root.contrastColor
 
   function shellQuote(value) {
     return "'" + String(value).replace(/'/g, "'\\''") + "'"
@@ -224,9 +262,40 @@ BarWidget {
       root.lastError = ""
       root.missingBinary = false
       root.lastUpdate = Date.now()
+      var prev = root.history || ({})
+      var next = ({})
+      var wanted = tokens(root.panelCols)
+      for (var i = 0; i < data.columns.length; i++) {
+        var col = data.columns[i]
+        var id = String(col.id || "").toUpperCase()
+        if (id.length === 0) continue
+        // The payload is the union of bar items and popup columns. Only
+        // popup columns need history; otherwise an excluded NET column would
+        // keep drawing an old internet series.
+        if (wanted.indexOf(id) < 0) continue
+        var samples = prev[id] ? prev[id].slice(0) : []
+        var state = String(col.state || "blank")
+        if (state !== "no_sensor" && state !== "blank" && state !== "no_reply"
+            && col.value !== null && col.value !== undefined && isFinite(Number(col.value))) {
+          samples.push({ v: Number(col.value), s: state })
+          if (samples.length > root.historyLimit) samples.shift()
+        }
+        next[id] = samples
+      }
+      root.history = next
     } catch (e) {
       root.fail("invalid JSON from lmon")
     }
+  }
+
+  function pruneHistory() {
+    var wanted = tokens(root.panelCols)
+    var prev = root.history || ({})
+    var next = ({})
+    for (var id in prev) {
+      if (wanted.indexOf(String(id).toUpperCase()) >= 0) next[id] = prev[id]
+    }
+    root.history = next
   }
 
   function togglePanel(id) {
@@ -251,6 +320,7 @@ BarWidget {
     if ("lmonHelper" in target) target.lmonHelper = root.lmonHelper
     if ("focusId" in target) target.focusId = root.focusId
     if ("columns" in target) target.columns = root.panelCols
+    if ("history" in target) target.history = root.history
   }
 
   function injectPanel() {
@@ -266,7 +336,11 @@ BarWidget {
   onPayloadChanged: syncPanel()
   onLastErrorChanged: syncPanel()
   onFocusIdChanged: syncPanel()
-  onPanelColsChanged: syncPanel()
+  onPanelColsChanged: {
+    root.pruneHistory()
+    root.syncPanel()
+  }
+  onHistoryChanged: syncPanel()
 
   Timer {
     interval: root.pollMs
@@ -320,7 +394,8 @@ BarWidget {
       text: ""
       hasVisualContent: true
       keepSpace: true
-      fixedWidth: Math.max(1, root.barRows.length * root.gaugeWidth + Math.max(0, root.barRows.length - 1) * root.gaugeGap)
+      fixedWidth: Math.max(1, root.alertLabelWidth + root.gaugeGap
+        + root.barRows.length * root.gaugeWidth + Math.max(0, root.barRows.length - 1) * root.gaugeGap)
       fixedHeight: root.barSize
       tooltipText: root.groupTooltip()
       onPressed: function(button) {
@@ -330,6 +405,19 @@ BarWidget {
       Row {
         anchors.centerIn: parent
         spacing: root.gaugeGap
+
+        Text {
+          width: root.alertLabelWidth
+          height: root.barSize
+          text: root.barAlertLabel
+          color: root.barAlertColor
+          font.family: root.bar ? root.bar.fontFamily : Style.font.family
+          font.pixelSize: Style.font.caption
+          font.bold: true
+          horizontalAlignment: Text.AlignRight
+          verticalAlignment: Text.AlignVCenter
+          elide: Text.ElideLeft
+        }
 
         Repeater {
           model: root.barRows

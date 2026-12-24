@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "io.github.martiyanov.lmon",
   "name": "lmon — system pulse",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "author": "martiyanov",
-  "description": "System metrics right in your Omarchy bar. Choose your indicators and order, click for a bright, colour-coded dashboard. Includes lmon — no extra install or setup.",
+  "description": "System metrics right in your Omarchy bar. Calm when everything is fine, clear only when something needs attention. Includes lmon — no extra install or setup.",
   "kinds": [
     "bar-widget"
   ],
@@ -18,9 +18,9 @@
     "allowMultiple": false,
     "defaultSection": "right",
     "defaults": {
-      "items": "CM",
+      "items": "CMNTU",
       "style": "blocks",
-      "cols": "NGCLMTUS",
+      "cols": "NGCLMITUS",
       "interval": 5
     },
     "schema": [
@@ -28,8 +28,8 @@
         "key": "items",
         "type": "string",
         "label": "Bar items",
-        "description": "lmon column letters, e.g. CM or CLM",
-        "defaultValue": "CM"
+        "description": "lmon column letters shown in the bar; the default is five: CPU, memory, network, temperature, disk",
+        "defaultValue": "CMNTU"
       },
       {
         "key": "style",
@@ -42,8 +42,8 @@
         "key": "cols",
         "type": "string",
         "label": "Panel columns",
-        "description": "lmon column letters shown in the popup; default is all eight",
-        "defaultValue": "NGCLMTUS"
+        "description": "lmon column letters shown in the popup; the default adds iowait to the eight standard columns",
+        "defaultValue": "NGCLMITUS"
       },
       {
         "key": "interval",
