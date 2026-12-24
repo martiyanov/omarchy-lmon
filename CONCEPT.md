@@ -1,6 +1,6 @@
 # lmon for Omarchy — концепция экрана
 
-**Статус:** v0.8 · 24.12.2026 — v1.7.1 (Medium‑фиксы по ревью marketplace); ChatGPT audit v1.7.0: APPROVE (release gate PASSED, d1b15d3)
+**Статус:** v0.9 · 24.12.2026 — v1.7.2 (stable summary + spacing); ChatGPT audit v1.7.0: APPROVE (release gate PASSED, d1b15d3); v1.7.1: Medium‑фиксы по ревью marketplace
 **Предмет:** всплывающее окно и набор индикаторов в верхнем баре.
 
 ## 1. Назначение
@@ -124,6 +124,7 @@
 - **Честная история:** обе гистограммы всегда имеют 30 слотов и заполняются справа, ширина столбцов стабильна. Цвет каждого столбца берётся из `sample.s`, поэтому превышение порога красит только соответствующий sample, а не все столбцы. Каждый цикл добавляет запись для каждой wanted‑колонки, включая `{v:null, s:"no_reply"|"no_sensor"|"blank"}`; null оставляет пропуск и не сдвигает старые значения. Общая временная сетка N/G и CPU/T сохраняется (History.js + unit‑тесты).
 - **Иконка Internet:** симметричный line‑глобус: круг, экватор, Bezier‑меридиан, две широтные хорды.
 - **Язык:** UI читает `Commons.I18n.language`; при `ru` все видимые подписи, summary/alert‑фразы, пороги, история (русские плюральные формы), ошибки и tooltip’ы бара — по‑русски. Иначе English. Переключается без рестарта.
+- **v1.7.2 — стабильная компоновка (GPT-аудит → fix):** постоянный `summaryCard` fixed 56 (в норме «Всё в порядке» + счётчики, при проблеме headline/threshold/value), `panelPad` 7, шрифты −1…−2 (display22 heading14 subtitle12 body11 bodySmall10), межсекционный spacing 5, CPU-axis gutter 36; `summarySentence` использует короткую «Critical/Warning threshold: …» только в summary. GPT-аудит версии «до» дал NO-GO: `Layout.fillHeight` раздавал остаток по-разному (calm implicit561 → CPU +55 и memory +20; alert635 → +1), memory уезжала на 27px. Фикс: один `cpuSlot` **230** (min=pref=max), обе карточки `anchors.fill: parent`, memory row fixed56 + fillHeight:false; после этого `contentColumn 348×636 implicit636` в обоих состояниях и все y детей совпадают. Host-тесты 12/12, геометрия проверена в VM. Аудит-бриф и вердикт: `docs/layout-audit-v1.7.2.md`.
 - **Medium‑фиксы мейнтейнера после APPROVE (24.12):** `openTerminal`/Enter требуют `hostWidget.helperReady === true` (нельзя запустить кэшированный helper во время setup); `fail(..., missing=true)` сбрасывает `helperReady=false`, а probe exit127 всегда переводит в missing даже со старым payload — Retry после исчезновения helper работает.
 - **Финальный аудит v1.7.0 — APPROVE, release gate PASSED** на `d1b15d3`: P0/P1 нет. Закрыты P1 истории (null-gap/общая сетка), отдельного setup, атомарного `mktemp`+`mv`, dispatcher без установки и Retry (onMissingBinaryChanged). Host‑тесты 7/7, параллельный install в общий XDG_DATA_HOME, slow‑timeout без orphan, реальный VM fail→Retry→success без reload.
 

@@ -147,6 +147,7 @@ related signals:
   value, the limit sentence, CPU usage fill, `CPU waiting on input/output`,
   load and a per-sample histogram on a single 0–100% axis. Temperature stays
   a current value and thermometer; it is not a second line on the CPU axis.
+  The calm and alert cards share one fixed 230-unit CPU slot, so their different content never moves the sections below.
 - **Memory & storage** — `RAM`, `Swap` (`on disk`) and `Disk` (`root volume`)
   in one row, without causal arrows: swap is not always the same disk as the
   root volume.
@@ -158,10 +159,13 @@ related signals:
 - **Other** — any non-default columns you add (`GPU`, `Battery`, `Fan`, disk
   latency, queues, RX/TX, …) appear in a compact secondary list.
 
-At the top, one line states the verdict. In the normal state it is **All
-clear**; if something is wrong it names the culprit, for example
-`CPU temperature is high` or `CPU usage is high`. When several indicators
-are out of range the rest are counted (`+N more`).
+A persistent summary card sits at the top and always keeps the same height.
+In the normal state it says **All clear** with the normal/N/A counts; if
+something is wrong it names the culprit, for example `CPU temperature is high`
+or `CPU usage is high`, gives the threshold sentence and its value. When
+several indicators are out of range the rest are counted (`+N more`). Because
+the card is always present, the sections below never jump between calm and
+alert states.
 
 Each metric's state is shown by **colour and a shape** (● ok, ◆ warning,
 ▲ critical, ○ no data) plus its **fill**. The old `OK` / `WARN` / `ALERT`
@@ -249,10 +253,17 @@ LMON_TEST_TARBALL=/path/to/lmon_linux_amd64.tar.gz bash tests/test-installer.sh
 ```
 
 `test-history` covers null gaps and the shared 30-slot timeline; `test-wiring` guards the setup /
-dispatcher / Retry wiring. The installer test needs Linux and runs two concurrent first installs
+dispatcher / Retry wiring, the persistent summary card, the fixed 230-unit CPU slot (both cards
+anchored to the same rectangle), the fixed 56-unit memory row and the reduced type/padding tokens. The installer test needs Linux and runs two concurrent first installs
 against one shared `XDG_DATA_HOME`, plus a slow-download timeout case with no orphan. Set
 `LMON_TEST_TARBALL` to an official archive for an offline run; otherwise it downloads the pinned
 release. Both scripts use temporary directories and do not touch the real helper.
+
+Layout regression is checked in the VM geometry log as well:
+`contentColumn 348×636, implicitHeight 636` in both calm and CPU alert; direct-child y values
+match in both states (header 0, summary 27, CPU slot 88/h230, memory title 328/cards 348,
+network 414/434/507/584, footer 608). The audit brief and GPT verdict are in
+`docs/layout-audit-v1.7.2.md`. Screenshot tests stay a secondary check, not the only gate.
 
 ## JSON contract check
 

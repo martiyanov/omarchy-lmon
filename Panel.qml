@@ -35,7 +35,8 @@ Item {
   }
 
   readonly property int panelWidth: Style.space(376)
-  readonly property int panelPad: Style.spacing.popupPadding
+  // Half the stock card padding, as requested: tighter top/sides but still symmetric.
+  readonly property int panelPad: Math.round(Style.spacing.popupPadding / 2)
   // KeyboardPanel already removes its own card padding from the area it
   // gives us. This column starts at panelPad inside that area, so its width
   // must stop another panelPad before the right edge. Otherwise the content
@@ -46,6 +47,13 @@ Item {
   // whatever is left when the alert is absent.
   readonly property int panelHeight: Style.space(650)
   readonly property int historyLimit: 30
+  // The requested one-or-two-point reduction from the theme's type scale.
+  readonly property int uiFontDisplay: Math.max(8, Style.font.display - 2)
+  readonly property int uiFontHeading: Math.max(8, Style.font.heading - 2)
+  readonly property int uiFontSubtitle: Math.max(8, Style.font.subtitle - 1)
+  readonly property int uiFontBody: Math.max(8, Style.font.body - 1)
+  readonly property int uiFontBodySmall: Math.max(8, Style.font.bodySmall - 1)
+
 
   readonly property var percentIds: ({ C: true, M: true, S: true, U: true, I: true, P: true, B: true, F: true, K: true, E: true })
 
@@ -389,6 +397,25 @@ Item {
     return detail
   }
 
+
+  function summarySentence(col) {
+    if (!col) return ""
+    if (String(col.state || "blank") === "no_reply") return root.tr("No reply from the probe.", "Нет ответа на ping.")
+    var lim = root.limitTextFor(col)
+    if (lim !== "") {
+      var critical = root.severityRank(String(col.state || "blank")) >= 3
+      return (critical ? root.tr("Critical threshold: ", "Критический порог: ") : root.tr("Warning threshold: ", "Порог предупреждения: ")) + lim + "."
+    }
+    return root.tr("Out of range.", "Вне нормы.")
+  }
+
+  readonly property string summarySecondary: {
+    if (!root.primaryIssue) return root.summaryDetail
+    var sentence = root.summarySentence(root.primaryIssue)
+    if (root.summaryDetail === "") return sentence
+    return sentence + " · " + root.summaryDetail
+  }
+
   // ---------------------------------------------------------------------
   // Group data
   // ---------------------------------------------------------------------
@@ -560,9 +587,9 @@ Item {
     var cColor = emphasize ? root.stateColor(cState) : root.quietStateColor(cState)
     var axisInk = root.tint(Commons.Color.popups.text, 0.78)
     var gridInk = root.tint(Commons.Color.popups.text, 0.10)
-    var axisLeft = Style.space(30)
+    var axisLeft = Style.space(36)
     var plotW = Math.max(10, w - axisLeft)
-    var axisFont = "600 " + Style.font.body + "px " + Style.font.family
+    var axisFont = "600 " + root.uiFontBody + "px " + Style.font.family
 
     ctx.save()
     ctx.lineWidth = 1
@@ -615,7 +642,7 @@ Item {
     var span = root.historyLimit
     var axisLeft = Style.space(38)
     var plotW = Math.max(10, w - axisLeft)
-    var axisFont = "600 " + Style.font.body + "px " + Style.font.family
+    var axisFont = "600 " + root.uiFontBody + "px " + Style.font.family
     var scaleMax = root.netScaleMax()
     var warnAt = root.netWarnAt()
     var critAt = root.netCritAt()
@@ -667,7 +694,7 @@ Item {
     for (var u = 0; u < unique.length; u++) {
       var tick = unique[u]
       var tickY = root.chartY(tick, 0, scaleMax, h)
-      if (lastLabelY > -500 && Math.abs(tickY - lastLabelY) < Style.font.body * 1.25) continue
+      if (lastLabelY > -500 && Math.abs(tickY - lastLabelY) < root.uiFontBody * 1.25) continue
       lastLabelY = tickY
       var label = String(tick) + (tick === scaleMax ? root.tr("ms", "мс") : "")
       ctx.fillText(label, 0, tickY)
@@ -945,7 +972,7 @@ Item {
           y: root.panelPad
           width: root.contentWidth
           height: root.panelHeight - root.panelPad * 2
-          spacing: Style.space(7)
+          spacing: Style.space(5)
 
           // --------------------------------------------------------- header
           RowLayout {
@@ -965,7 +992,7 @@ Item {
               text: "lmon"
               color: Commons.Color.popups.text
               font.family: Style.font.family
-              font.pixelSize: Style.font.heading
+              font.pixelSize: root.uiFontHeading
               font.bold: true
               font.letterSpacing: 0.5
               Layout.alignment: Qt.AlignVCenter
@@ -975,7 +1002,7 @@ Item {
               text: root.tr("system pulse", "системный пульс")
               color: root.faintText
               font.family: Style.font.family
-              font.pixelSize: Style.font.bodySmall
+              font.pixelSize: root.uiFontBodySmall
               font.capitalization: Font.AllUppercase
               Layout.alignment: Qt.AlignVCenter
             }
@@ -986,7 +1013,7 @@ Item {
               text: "×"
               color: root.tint(Commons.Color.popups.text, 0.64)
               font.family: Style.font.family
-              font.pixelSize: Style.font.heading
+              font.pixelSize: root.uiFontHeading
               Layout.alignment: Qt.AlignVCenter
               MouseArea {
                 anchors.fill: parent
@@ -997,65 +1024,31 @@ Item {
           }
 
           // -------------------------------------------------------- summary
-          RowLayout {
+          // Persistent summary card: the same fixed height for calm and alert
+          // states, so the sections below never jump when an issue appears.
+          Rectangle {
+            id: summaryCard
             visible: root.rows.length > 0
             Layout.fillWidth: true
-            Layout.preferredHeight: Style.space(25)
-            spacing: Style.space(6)
-
-            Text {
-              text: root.summaryGlyph
-              color: root.summaryColor
-              font.family: Style.font.family
-              font.pixelSize: Style.font.heading
-              font.bold: true
-              Layout.alignment: Qt.AlignVCenter
-            }
-
-            Text {
-              text: root.summaryTitle
-              color: root.summaryColor
-              font.family: Style.font.family
-              font.pixelSize: Style.font.heading
-              font.bold: true
-              elide: Text.ElideRight
-              Layout.fillWidth: true
-              Layout.alignment: Qt.AlignVCenter
-            }
-
-            Text {
-              text: root.summaryDetail
-              color: root.primaryIssue ? root.tint(root.summaryColor, 0.80) : root.mutedText
-              font.family: Style.font.family
-              font.pixelSize: Style.font.bodySmall
-              Layout.alignment: Qt.AlignVCenter
-              elide: Text.ElideRight
-              Layout.maximumWidth: root.contentWidth * 0.55
-            }
-          }
-
-          // --------------------------------------------- generic alert block
-          Rectangle {
-            visible: root.genericAlertShown
-            Layout.fillWidth: true
-            implicitHeight: genericAlertRow.implicitHeight + Style.space(14)
+            Layout.preferredHeight: Style.space(56)
             radius: Style.space(10)
-            color: root.tint(root.summaryColor, 0.08)
+            color: root.tint(root.summaryColor, root.primaryIssue ? 0.08 : 0.035)
             border.width: 1
-            border.color: root.tint(root.summaryColor, 0.50)
+            border.color: root.tint(root.summaryColor, root.primaryIssue ? 0.50 : 0.22)
 
             RowLayout {
-              id: genericAlertRow
-              x: Style.space(10)
-              y: Style.space(7)
-              width: parent.width - Style.space(20)
+              anchors.fill: parent
+              anchors.leftMargin: Style.space(10)
+              anchors.rightMargin: Style.space(10)
+              anchors.topMargin: Style.space(6)
+              anchors.bottomMargin: Style.space(6)
               spacing: Style.space(10)
 
               Text {
                 text: root.summaryGlyph
                 color: root.summaryColor
                 font.family: Style.font.family
-                font.pixelSize: Style.font.heading
+                font.pixelSize: root.uiFontHeading
                 font.bold: true
                 Layout.alignment: Qt.AlignVCenter
               }
@@ -1064,160 +1057,341 @@ Item {
                 Layout.fillWidth: true
                 spacing: Style.space(1)
 
-
                 Text {
-                  text: root.primaryIssue ? root.alertSentence(root.primaryIssue) : ""
-                  color: root.mutedText
+                  text: root.summaryTitle
+                  color: root.summaryColor
                   font.family: Style.font.family
-                  font.pixelSize: Style.font.bodySmall
-                  Layout.fillWidth: true
+                  font.pixelSize: root.uiFontHeading
+                  font.bold: true
                   elide: Text.ElideRight
+                  Layout.fillWidth: true
                 }
-              }
 
-              Text {
-                text: root.primaryIssue ? root.valueText(root.primaryIssue) : ""
-                color: root.summaryColor
-                font.family: Style.font.family
-                font.pixelSize: Style.font.display
-                font.bold: true
-                font.letterSpacing: -0.5
+                RowLayout {
+                  Layout.fillWidth: true
+                  spacing: Style.space(8)
+
+                  Text {
+                    text: root.summarySecondary
+                    color: root.primaryIssue ? root.mutedText : root.faintText
+                    font.family: Style.font.family
+                    font.pixelSize: root.uiFontBodySmall
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                  }
+
+                  Text {
+                    visible: root.primaryIssue !== null
+                    text: root.primaryIssue ? root.valueText(root.primaryIssue) : ""
+                    color: root.summaryColor
+                    font.family: Style.font.family
+                    font.pixelSize: root.uiFontDisplay
+                    font.bold: true
+                    font.letterSpacing: -0.5
+                    Layout.alignment: Qt.AlignVCenter
+                  }
+                }
               }
             }
           }
 
 
-          // --------------------------------------------------- CPU alert card
-          Rectangle {
-            id: cpuAlertCard
-            visible: root.cpuAlertShown
+          // --------------------------------------------------------- CPU slot
+          // GPT audit fix: the outer ColumnLayout sees one fixed-height zone.
+          // Both cards fill this same rectangle; visibility alone switches them.
+          Item {
+            id: cpuSlot
+            visible: root.hasCpuGroup
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            implicitHeight: cpuAlertColumn.implicitHeight + Style.space(15)
-            radius: Style.space(10)
-            color: root.tint(root.cpuAlertColor, 0.075)
-            border.width: 1
-            border.color: root.tint(root.cpuAlertColor, 0.56)
+            Layout.fillHeight: false
+            Layout.minimumHeight: Style.space(230)
+            Layout.preferredHeight: Style.space(230)
+            Layout.maximumHeight: Style.space(230)
 
-            ColumnLayout {
-              id: cpuAlertColumn
-              x: Style.space(10)
-              y: Style.space(7)
-              width: parent.width - Style.space(20)
-              height: parent.height - Style.space(14)
-              spacing: Style.space(3)
-
-              RowLayout {
-                Layout.fillWidth: true
-                spacing: Style.space(6)
-
-                Text {
-                  text: root.cpuAlertKind()
-                  color: root.mutedText
-                  font.family: Style.font.family
-                  font.pixelSize: Style.font.bodySmall
-                  font.bold: true
-                  Layout.alignment: Qt.AlignBaseline
-                }
-
-                Item { Layout.fillWidth: true }
-
-                Text {
-                  text: root.cpuFocusCol ? root.valueText(root.cpuFocusCol) : "·"
-                  color: root.cpuAlertColor
-                  font.family: Style.font.family
-                  font.pixelSize: Style.font.display
-                  font.bold: true
-                  font.letterSpacing: -0.5
-                  Layout.alignment: Qt.AlignBaseline
-                }
-              }
-
-              RowLayout {
-                Layout.fillWidth: true
-                spacing: Style.space(10)
-
-                Rectangle {
-                  visible: root.tempAvailable
-                  Layout.preferredWidth: Style.space(107)
-                  Layout.preferredHeight: Style.space(95)
-                  radius: Style.space(8)
-                  color: root.tint(root.stateColor(root.tempCol ? root.tempCol.state : "blank"), 0.12)
-                  border.width: 1
-                  border.color: root.tint(root.stateColor(root.tempCol ? root.tempCol.state : "blank"), 0.27)
-
-                  ColumnLayout {
-                    anchors.centerIn: parent
-                    spacing: Style.space(1)
-
-                    Canvas {
-                      id: alertThermo
-                      Layout.preferredWidth: Style.space(47)
-                      Layout.preferredHeight: Style.space(59)
-                      Layout.alignment: Qt.AlignHCenter
-                      property real frac: root.thermoFraction(root.tempCol)
-                      property string state: root.tempCol ? String(root.tempCol.state || "blank") : "blank"
-                      onFracChanged: requestPaint()
-                      onStateChanged: requestPaint()
-                      onWidthChanged: requestPaint()
-                      onHeightChanged: requestPaint()
-                      onPaint: root.paintThermo(getContext("2d"), width, height, frac, root.stateColor(state))
-                    }
-
-                    Text {
-                      Layout.alignment: Qt.AlignHCenter
-                      text: root.tr("TEMP", "ТЕМП.")
-                      color: root.faintText
-                      font.family: Style.font.family
-                      font.pixelSize: Style.font.bodySmall
-                      font.bold: true
-                      font.letterSpacing: 0.6
-                    }
-                  }
-                }
+              // --------------------------------------------------- CPU alert card
+              Rectangle {
+                id: cpuAlertCard
+                visible: root.cpuAlertShown
+                anchors.fill: parent
+                radius: Style.space(10)
+                color: root.tint(root.cpuAlertColor, 0.075)
+                border.width: 1
+                border.color: root.tint(root.cpuAlertColor, 0.56)
 
                 ColumnLayout {
-                  Layout.fillWidth: true
-                  spacing: Style.space(2)
+                  id: cpuAlertColumn
+                  x: Style.space(10)
+                  y: Style.space(7)
+                  width: parent.width - Style.space(20)
+                  height: parent.height - Style.space(14)
+                  spacing: Style.space(3)
 
-                  Text {
-                    text: root.cpuAlertPhrase()
-                    color: Commons.Color.popups.text
-                    font.family: Style.font.family
-                    font.pixelSize: Style.font.subtitle
-                    font.bold: true
-                    elide: Text.ElideRight
+                  RowLayout {
                     Layout.fillWidth: true
-                  }
+                    spacing: Style.space(6)
 
-                  Text {
-                    text: root.cpuFocusCol ? root.alertSentence(root.cpuFocusCol) : ""
-                    color: root.mutedText
-                    font.family: Style.font.family
-                    font.pixelSize: Style.font.bodySmall
-                    wrapMode: Text.WordWrap
-                    Layout.fillWidth: true
+                    Text {
+                      text: root.cpuAlertKind()
+                      color: root.mutedText
+                      font.family: Style.font.family
+                      font.pixelSize: root.uiFontBodySmall
+                      font.bold: true
+                      Layout.alignment: Qt.AlignBaseline
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Text {
+                      text: root.cpuFocusCol ? root.valueText(root.cpuFocusCol) : "·"
+                      color: root.cpuAlertColor
+                      font.family: Style.font.family
+                      font.pixelSize: root.uiFontDisplay
+                      font.bold: true
+                      font.letterSpacing: -0.5
+                      Layout.alignment: Qt.AlignBaseline
+                    }
                   }
 
                   RowLayout {
-                    visible: root.cpuCol !== null
                     Layout.fillWidth: true
-                    spacing: Style.space(5)
+                    spacing: Style.space(10)
 
                     Rectangle {
-                      Layout.preferredWidth: Style.space(12)
-                      Layout.preferredHeight: Style.space(2)
-                      color: root.stateColor(root.cpuCol ? root.cpuCol.state : "blank")
+                      visible: root.tempAvailable
+                      Layout.preferredWidth: Style.space(107)
+                      Layout.preferredHeight: Style.space(95)
+                      radius: Style.space(8)
+                      color: root.tint(root.stateColor(root.tempCol ? root.tempCol.state : "blank"), 0.12)
+                      border.width: 1
+                      border.color: root.tint(root.stateColor(root.tempCol ? root.tempCol.state : "blank"), 0.27)
+
+                      ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: Style.space(1)
+
+                        Canvas {
+                          id: alertThermo
+                          Layout.preferredWidth: Style.space(47)
+                          Layout.preferredHeight: Style.space(59)
+                          Layout.alignment: Qt.AlignHCenter
+                          property real frac: root.thermoFraction(root.tempCol)
+                          property string state: root.tempCol ? String(root.tempCol.state || "blank") : "blank"
+                          onFracChanged: requestPaint()
+                          onStateChanged: requestPaint()
+                          onWidthChanged: requestPaint()
+                          onHeightChanged: requestPaint()
+                          onPaint: root.paintThermo(getContext("2d"), width, height, frac, root.stateColor(state))
+                        }
+
+                        Text {
+                          Layout.alignment: Qt.AlignHCenter
+                          text: root.tr("TEMP", "ТЕМП.")
+                          color: root.faintText
+                          font.family: Style.font.family
+                          font.pixelSize: root.uiFontBodySmall
+                          font.bold: true
+                          font.letterSpacing: 0.6
+                        }
+                      }
                     }
 
-                    Text {
-                      text: root.cpuFocusId === "C"
-                        ? root.tr("CPU usage", "Загрузка CPU")
-                        : root.tr("CPU usage ", "Загрузка CPU ") + (root.cpuCol ? root.valueText(root.cpuCol) : "·")
-                      color: root.stateColor(root.cpuCol ? root.cpuCol.state : "blank")
-                      font.family: Style.font.family
-                      font.pixelSize: Style.font.bodySmall
+                    ColumnLayout {
+                      Layout.fillWidth: true
+                      spacing: Style.space(2)
+
+                      Text {
+                        text: root.cpuAlertPhrase()
+                        color: Commons.Color.popups.text
+                        font.family: Style.font.family
+                        font.pixelSize: root.uiFontSubtitle
+                        font.bold: true
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                      }
+
+                      Text {
+                        text: root.cpuFocusCol ? root.alertSentence(root.cpuFocusCol) : ""
+                        color: root.mutedText
+                        font.family: Style.font.family
+                        font.pixelSize: root.uiFontBodySmall
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                      }
+
+                      RowLayout {
+                        visible: root.cpuCol !== null
+                        Layout.fillWidth: true
+                        spacing: Style.space(5)
+
+                        Rectangle {
+                          Layout.preferredWidth: Style.space(12)
+                          Layout.preferredHeight: Style.space(2)
+                          color: root.stateColor(root.cpuCol ? root.cpuCol.state : "blank")
+                        }
+
+                        Text {
+                          text: root.cpuFocusId === "C"
+                            ? root.tr("CPU usage", "Загрузка CPU")
+                            : root.tr("CPU usage ", "Загрузка CPU ") + (root.cpuCol ? root.valueText(root.cpuCol) : "·")
+                          color: root.stateColor(root.cpuCol ? root.cpuCol.state : "blank")
+                          font.family: Style.font.family
+                          font.pixelSize: root.uiFontBodySmall
+                        }
+                      }
+
+                      Rectangle {
+                        visible: root.cpuCol !== null
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(4)
+                        radius: 2
+                        color: root.tint(Commons.Color.popups.text, 0.13)
+
+                        Rectangle {
+                          width: parent.width * root.gaugeFraction(root.cpuCol)
+                          height: parent.height
+                          radius: 2
+                          color: root.stateColor(root.cpuCol ? root.cpuCol.state : "blank")
+                          Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        }
+                      }
+
+                      RowLayout {
+                        visible: root.iowaitCol !== null
+                        Layout.fillWidth: true
+                        spacing: Style.space(5)
+
+                        Rectangle {
+                          Layout.preferredWidth: Style.space(12)
+                          Layout.preferredHeight: Style.space(2)
+                          color: root.stateColor(root.iowaitCol ? root.iowaitCol.state : "blank")
+                        }
+
+                        Text {
+                          text: root.tr("CPU waiting on input/output ", "CPU ждёт ввода-вывода ") + (root.iowaitCol ? root.valueText(root.iowaitCol) : "·")
+                          color: root.stateColor(root.iowaitCol ? root.iowaitCol.state : "blank")
+                          font.family: Style.font.family
+                          font.pixelSize: root.uiFontBodySmall
+                          elide: Text.ElideRight
+                          Layout.fillWidth: true
+                        }
+                      }
+
+                      RowLayout {
+                        visible: root.loadCol !== null
+                        Layout.fillWidth: true
+                        spacing: Style.space(5)
+
+                        Rectangle {
+                          Layout.preferredWidth: Style.space(12)
+                          Layout.preferredHeight: Style.space(2)
+                          color: root.stateColor(root.loadCol ? root.loadCol.state : "blank")
+                        }
+
+                        Text {
+                          text: root.tr("Load average ", "Средняя нагрузка ") + (root.loadCol ? root.valueText(root.loadCol) : "·")
+                          color: root.stateColor(root.loadCol ? root.loadCol.state : "blank")
+                          font.family: Style.font.family
+                          font.pixelSize: root.uiFontBodySmall
+                        }
+                      }
                     }
+                  }
+
+                  Canvas {
+                    id: alertCpuChart
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: Style.space(58)
+                    Layout.preferredHeight: Style.space(58)
+                    property var histC: root.histFor("C")
+                    property var histT: root.histFor("T")
+                    property string stateC: root.cpuCol ? String(root.cpuCol.state || "blank") : "blank"
+                    property string stateT: root.tempCol ? String(root.tempCol.state || "blank") : "blank"
+                    property bool emphasize: root.cpuAlertShown
+                    onHistCChanged: requestPaint()
+                    onHistTChanged: requestPaint()
+                    onStateCChanged: requestPaint()
+                    onStateTChanged: requestPaint()
+                    onEmphasizeChanged: requestPaint()
+                    onWidthChanged: requestPaint()
+                    onHeightChanged: requestPaint()
+                    onPaint: root.paintCpuChart(getContext("2d"), width, height)
+                  }
+
+                  RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Style.space(4)
+
+                    Text {
+                      text: root.histCaption(["C", "T"], "samples")
+                      color: root.faintText
+                      font.family: Style.font.family
+                      font.pixelSize: root.uiFontBodySmall
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Text {
+                      text: root.cpuLegend()
+                      color: root.faintText
+                      font.family: Style.font.family
+                      font.pixelSize: root.uiFontBodySmall
+                    }
+                  }
+
+                }
+              }
+
+              // --------------------------------------------------- CPU calm block
+              Rectangle {
+                id: cpuCalmCard
+                visible: root.hasCpuGroup && !root.cpuAlertShown
+                anchors.fill: parent
+                radius: Style.space(10)
+                color: root.tint(Commons.Color.popups.text, 0.025)
+                border.width: 1
+                border.color: root.tint(Commons.Color.popups.text, 0.18)
+
+                ColumnLayout {
+                  id: cpuCalmColumn
+                  x: Style.space(10)
+                  y: Style.space(7)
+                  width: parent.width - Style.space(20)
+                  height: parent.height - Style.space(14)
+                  spacing: Style.space(3)
+
+                  RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Style.space(9)
+
+                    Repeater {
+                      model: root.cpuStatModel
+                      delegate: RowLayout {
+                        required property var modelData
+                        spacing: Style.space(5)
+
+                        Text {
+                          text: modelData.label
+                          color: root.mutedText
+                          font.family: Style.font.family
+                          font.pixelSize: root.uiFontBodySmall
+                          Layout.alignment: Qt.AlignBaseline
+                        }
+
+                        Text {
+                          text: modelData.value
+                          color: modelData.color
+                          font.family: Style.font.family
+                          font.pixelSize: root.uiFontDisplay
+                          font.bold: true
+                          font.letterSpacing: -0.5
+                          Layout.alignment: Qt.AlignBaseline
+                        }
+                      }
+                    }
+
+                    Item { Layout.fillWidth: true }
                   }
 
                   Rectangle {
@@ -1231,208 +1405,54 @@ Item {
                       width: parent.width * root.gaugeFraction(root.cpuCol)
                       height: parent.height
                       radius: 2
-                      color: root.stateColor(root.cpuCol ? root.cpuCol.state : "blank")
+                      color: root.quietStateColor(root.cpuCol ? root.cpuCol.state : "blank")
                       Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                     }
                   }
 
-                  RowLayout {
-                    visible: root.iowaitCol !== null
+                  Canvas {
+                    id: calmCpuChart
                     Layout.fillWidth: true
-                    spacing: Style.space(5)
-
-                    Rectangle {
-                      Layout.preferredWidth: Style.space(12)
-                      Layout.preferredHeight: Style.space(2)
-                      color: root.stateColor(root.iowaitCol ? root.iowaitCol.state : "blank")
-                    }
-
-                    Text {
-                      text: root.tr("CPU waiting on input/output ", "CPU ждёт ввода-вывода ") + (root.iowaitCol ? root.valueText(root.iowaitCol) : "·")
-                      color: root.stateColor(root.iowaitCol ? root.iowaitCol.state : "blank")
-                      font.family: Style.font.family
-                      font.pixelSize: Style.font.bodySmall
-                      elide: Text.ElideRight
-                      Layout.fillWidth: true
-                    }
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: Style.space(64)
+                    Layout.preferredHeight: Style.space(84)
+                    property var histC: root.histFor("C")
+                    property var histT: root.histFor("T")
+                    property string stateC: root.cpuCol ? String(root.cpuCol.state || "blank") : "blank"
+                    property string stateT: root.tempCol ? String(root.tempCol.state || "blank") : "blank"
+                    property bool emphasize: root.cpuAlertShown
+                    onHistCChanged: requestPaint()
+                    onHistTChanged: requestPaint()
+                    onStateCChanged: requestPaint()
+                    onStateTChanged: requestPaint()
+                    onEmphasizeChanged: requestPaint()
+                    onWidthChanged: requestPaint()
+                    onHeightChanged: requestPaint()
+                    onPaint: root.paintCpuChart(getContext("2d"), width, height)
                   }
 
                   RowLayout {
-                    visible: root.loadCol !== null
                     Layout.fillWidth: true
-                    spacing: Style.space(5)
-
-                    Rectangle {
-                      Layout.preferredWidth: Style.space(12)
-                      Layout.preferredHeight: Style.space(2)
-                      color: root.stateColor(root.loadCol ? root.loadCol.state : "blank")
-                    }
+                    spacing: Style.space(4)
 
                     Text {
-                      text: root.tr("Load average ", "Средняя нагрузка ") + (root.loadCol ? root.valueText(root.loadCol) : "·")
-                      color: root.stateColor(root.loadCol ? root.loadCol.state : "blank")
+                      text: root.histCaption(["C", "T"], "samples")
+                      color: root.faintText
                       font.family: Style.font.family
-                      font.pixelSize: Style.font.bodySmall
+                      font.pixelSize: root.uiFontBodySmall
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Text {
+                      text: root.cpuLegend()
+                      color: root.faintText
+                      font.family: Style.font.family
+                      font.pixelSize: root.uiFontBodySmall
                     }
                   }
                 }
               }
-
-              Canvas {
-                id: alertCpuChart
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.minimumHeight: Style.space(64)
-                Layout.preferredHeight: Style.space(84)
-                property var histC: root.histFor("C")
-                property var histT: root.histFor("T")
-                property string stateC: root.cpuCol ? String(root.cpuCol.state || "blank") : "blank"
-                property string stateT: root.tempCol ? String(root.tempCol.state || "blank") : "blank"
-                property bool emphasize: root.cpuAlertShown
-                onHistCChanged: requestPaint()
-                onHistTChanged: requestPaint()
-                onStateCChanged: requestPaint()
-                onStateTChanged: requestPaint()
-                onEmphasizeChanged: requestPaint()
-                onWidthChanged: requestPaint()
-                onHeightChanged: requestPaint()
-                onPaint: root.paintCpuChart(getContext("2d"), width, height)
-              }
-
-              RowLayout {
-                Layout.fillWidth: true
-                spacing: Style.space(4)
-
-                Text {
-                  text: root.histCaption(["C", "T"], "samples")
-                  color: root.faintText
-                  font.family: Style.font.family
-                  font.pixelSize: Style.font.bodySmall
-                }
-
-                Item { Layout.fillWidth: true }
-
-                Text {
-                  text: root.cpuLegend()
-                  color: root.faintText
-                  font.family: Style.font.family
-                  font.pixelSize: Style.font.bodySmall
-                }
-              }
-            }
-          }
-
-          // --------------------------------------------------- CPU calm block
-          Rectangle {
-            id: cpuCalmCard
-            visible: root.hasCpuGroup && !root.cpuAlertShown
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            implicitHeight: cpuCalmColumn.implicitHeight + Style.space(14)
-            radius: Style.space(10)
-            color: root.tint(Commons.Color.popups.text, 0.025)
-            border.width: 1
-            border.color: root.tint(Commons.Color.popups.text, 0.18)
-
-            ColumnLayout {
-              id: cpuCalmColumn
-              x: Style.space(10)
-              y: Style.space(7)
-              width: parent.width - Style.space(20)
-              height: parent.height - Style.space(14)
-              spacing: Style.space(3)
-
-              RowLayout {
-                Layout.fillWidth: true
-                spacing: Style.space(9)
-
-                Repeater {
-                  model: root.cpuStatModel
-                  delegate: RowLayout {
-                    required property var modelData
-                    spacing: Style.space(5)
-
-                    Text {
-                      text: modelData.label
-                      color: root.mutedText
-                      font.family: Style.font.family
-                      font.pixelSize: Style.font.bodySmall
-                      Layout.alignment: Qt.AlignBaseline
-                    }
-
-                    Text {
-                      text: modelData.value
-                      color: modelData.color
-                      font.family: Style.font.family
-                      font.pixelSize: Style.font.display
-                      font.bold: true
-                      font.letterSpacing: -0.5
-                      Layout.alignment: Qt.AlignBaseline
-                    }
-                  }
-                }
-
-                Item { Layout.fillWidth: true }
-              }
-
-              Rectangle {
-                visible: root.cpuCol !== null
-                Layout.fillWidth: true
-                Layout.preferredHeight: Style.space(4)
-                radius: 2
-                color: root.tint(Commons.Color.popups.text, 0.13)
-
-                Rectangle {
-                  width: parent.width * root.gaugeFraction(root.cpuCol)
-                  height: parent.height
-                  radius: 2
-                  color: root.quietStateColor(root.cpuCol ? root.cpuCol.state : "blank")
-                  Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                }
-              }
-
-              Canvas {
-                id: calmCpuChart
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.minimumHeight: Style.space(64)
-                Layout.preferredHeight: Style.space(84)
-                property var histC: root.histFor("C")
-                property var histT: root.histFor("T")
-                property string stateC: root.cpuCol ? String(root.cpuCol.state || "blank") : "blank"
-                property string stateT: root.tempCol ? String(root.tempCol.state || "blank") : "blank"
-                property bool emphasize: root.cpuAlertShown
-                onHistCChanged: requestPaint()
-                onHistTChanged: requestPaint()
-                onStateCChanged: requestPaint()
-                onStateTChanged: requestPaint()
-                onEmphasizeChanged: requestPaint()
-                onWidthChanged: requestPaint()
-                onHeightChanged: requestPaint()
-                onPaint: root.paintCpuChart(getContext("2d"), width, height)
-              }
-
-              RowLayout {
-                Layout.fillWidth: true
-                spacing: Style.space(4)
-
-                Text {
-                  text: root.histCaption(["C", "T"], "samples")
-                  color: root.faintText
-                  font.family: Style.font.family
-                  font.pixelSize: Style.font.bodySmall
-                }
-
-                Item { Layout.fillWidth: true }
-
-                Text {
-                  text: root.cpuLegend()
-                  color: root.faintText
-                  font.family: Style.font.family
-                  font.pixelSize: Style.font.bodySmall
-                }
-              }
-            }
           }
 
           // ----------------------------------------------------- memory chain
@@ -1446,7 +1466,7 @@ Item {
               text: root.tr("MEMORY & STORAGE", "ПАМЯТЬ И ДИСК")
               color: root.mutedText
               font.family: Style.font.family
-              font.pixelSize: Style.font.body
+              font.pixelSize: root.uiFontBody
               font.bold: true
               font.letterSpacing: 0.6
             }
@@ -1457,7 +1477,10 @@ Item {
             visible: root.hasStorageGroup
             Layout.fillWidth: true
             spacing: Style.space(2)
+            Layout.fillHeight: false
+            Layout.minimumHeight: Style.space(56)
             Layout.preferredHeight: Style.space(56)
+            Layout.maximumHeight: Style.space(56)
 
             Rectangle {
               id: memCard
@@ -1471,8 +1494,8 @@ Item {
 
               ColumnLayout {
                 anchors.fill: parent
-                anchors.leftMargin: Style.space(6)
-                anchors.rightMargin: Style.space(6)
+                anchors.leftMargin: Style.space(8)
+                anchors.rightMargin: Style.space(8)
                 anchors.topMargin: Style.space(4)
                 anchors.bottomMargin: Style.space(3)
                 spacing: Style.space(1)
@@ -1485,7 +1508,7 @@ Item {
                     text: root.tr("RAM", "ОЗУ")
                     color: root.tint(Commons.Color.popups.text, 0.88)
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.subtitle
+                    font.pixelSize: root.uiFontSubtitle
                     font.bold: true
                   }
 
@@ -1495,7 +1518,7 @@ Item {
                     text: root.hideValueFor("M") ? "" : (root.memCol ? root.valueText(root.memCol) : "·")
                     color: root.quietStateColor(root.memCol ? root.memCol.state : "blank")
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.heading
+                    font.pixelSize: root.uiFontHeading
                     font.bold: true
                   }
                 }
@@ -1519,7 +1542,7 @@ Item {
                   text: root.tr("used", "занято")
                   color: root.faintText
                   font.family: Style.font.family
-                  font.pixelSize: Style.font.bodySmall
+                  font.pixelSize: root.uiFontBodySmall
                 }
               }
             }
@@ -1538,8 +1561,8 @@ Item {
 
               ColumnLayout {
                 anchors.fill: parent
-                anchors.leftMargin: Style.space(6)
-                anchors.rightMargin: Style.space(6)
+                anchors.leftMargin: Style.space(8)
+                anchors.rightMargin: Style.space(8)
                 anchors.topMargin: Style.space(4)
                 anchors.bottomMargin: Style.space(3)
                 spacing: Style.space(1)
@@ -1552,7 +1575,7 @@ Item {
                     text: root.tr("Swap", "Подкачка")
                     color: root.tint(Commons.Color.popups.text, 0.88)
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.subtitle
+                    font.pixelSize: root.uiFontSubtitle
                     font.bold: true
                   }
 
@@ -1562,7 +1585,7 @@ Item {
                     text: root.hideValueFor("S") ? "" : (root.swapCol ? root.valueText(root.swapCol) : "·")
                     color: root.quietStateColor(root.swapCol ? root.swapCol.state : "blank")
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.heading
+                    font.pixelSize: root.uiFontHeading
                     font.bold: true
                   }
                 }
@@ -1586,7 +1609,7 @@ Item {
                   text: root.tr("on disk", "на диске")
                   color: root.faintText
                   font.family: Style.font.family
-                  font.pixelSize: Style.font.bodySmall
+                  font.pixelSize: root.uiFontBodySmall
                 }
               }
             }
@@ -1605,8 +1628,8 @@ Item {
 
               ColumnLayout {
                 anchors.fill: parent
-                anchors.leftMargin: Style.space(6)
-                anchors.rightMargin: Style.space(6)
+                anchors.leftMargin: Style.space(8)
+                anchors.rightMargin: Style.space(8)
                 anchors.topMargin: Style.space(4)
                 anchors.bottomMargin: Style.space(3)
                 spacing: Style.space(1)
@@ -1619,7 +1642,7 @@ Item {
                     text: root.tr("Disk", "Диск")
                     color: root.tint(Commons.Color.popups.text, 0.88)
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.subtitle
+                    font.pixelSize: root.uiFontSubtitle
                     font.bold: true
                   }
 
@@ -1629,7 +1652,7 @@ Item {
                     text: root.hideValueFor("U") ? "" : (root.diskCol ? root.valueText(root.diskCol) : "·")
                     color: root.quietStateColor(root.diskCol ? root.diskCol.state : "blank")
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.heading
+                    font.pixelSize: root.uiFontHeading
                     font.bold: true
                   }
                 }
@@ -1650,10 +1673,10 @@ Item {
                 }
 
                 Text {
-                  text: root.tr("root volume", "корневой раздел")
+                  text: root.tr("root volume", "корневой")
                   color: root.faintText
                   font.family: Style.font.family
-                  font.pixelSize: Style.font.bodySmall
+                  font.pixelSize: root.uiFontBodySmall
                 }
               }
             }
@@ -1670,7 +1693,7 @@ Item {
               text: root.tr("NETWORK CHECKS", "ПРОВЕРКА СЕТИ")
               color: root.mutedText
               font.family: Style.font.family
-              font.pixelSize: Style.font.body
+              font.pixelSize: root.uiFontBody
               font.bold: true
               font.letterSpacing: 0.6
             }
@@ -1679,7 +1702,7 @@ Item {
               text: root.netSubtitle()
               color: root.faintText
               font.family: Style.font.family
-              font.pixelSize: Style.font.bodySmall
+              font.pixelSize: root.uiFontBodySmall
               Layout.fillWidth: true
               elide: Text.ElideRight
             }
@@ -1701,7 +1724,7 @@ Item {
                 text: root.tr("You", "Вы")
                 color: root.tint(Commons.Color.popups.text, 0.88)
                 font.family: Style.font.family
-                font.pixelSize: Style.font.subtitle
+                font.pixelSize: root.uiFontSubtitle
                 font.bold: true
                 Layout.alignment: Qt.AlignHCenter
               }
@@ -1710,7 +1733,7 @@ Item {
                 text: root.tr("local", "локально")
                 color: root.faintText
                 font.family: Style.font.family
-                font.pixelSize: Style.font.bodySmall
+                font.pixelSize: root.uiFontBodySmall
                 Layout.alignment: Qt.AlignHCenter
               }
             }
@@ -1729,7 +1752,7 @@ Item {
                 visible: text !== ""
                 color: root.quietStateColor(root.gatewayCol ? root.gatewayCol.state : "blank")
                 font.family: Style.font.family
-                font.pixelSize: Style.font.body
+                font.pixelSize: root.uiFontBody
                 font.bold: true
                 horizontalAlignment: Text.AlignHCenter
                 Layout.alignment: Qt.AlignHCenter
@@ -1768,7 +1791,7 @@ Item {
                 text: root.tr("Gateway", "Шлюз")
                 color: root.tint(Commons.Color.popups.text, 0.88)
                 font.family: Style.font.family
-                font.pixelSize: Style.font.subtitle
+                font.pixelSize: root.uiFontSubtitle
                 font.bold: true
                 Layout.alignment: Qt.AlignHCenter
               }
@@ -1789,7 +1812,7 @@ Item {
                 visible: text !== ""
                 color: root.quietStateColor(root.netCol ? root.netCol.state : "blank")
                 font.family: Style.font.family
-                font.pixelSize: Style.font.body
+                font.pixelSize: root.uiFontBody
                 font.bold: true
                 horizontalAlignment: Text.AlignHCenter
                 Layout.alignment: Qt.AlignHCenter
@@ -1828,7 +1851,7 @@ Item {
                 text: root.tr("Internet", "Интернет")
                 color: root.tint(Commons.Color.popups.text, 0.88)
                 font.family: Style.font.family
-                font.pixelSize: Style.font.subtitle
+                font.pixelSize: root.uiFontSubtitle
                 font.bold: true
                 Layout.alignment: Qt.AlignHCenter
               }
@@ -1863,7 +1886,7 @@ Item {
               text: root.tr("collecting ping history…", "собираем историю пингов…")
               color: root.faintText
               font.family: Style.font.family
-              font.pixelSize: Style.font.bodySmall
+              font.pixelSize: root.uiFontBodySmall
             }
           }
 
@@ -1876,7 +1899,7 @@ Item {
               text: root.histCaption(["N", "G"], "pings")
               color: root.faintText
               font.family: Style.font.family
-              font.pixelSize: Style.font.bodySmall
+              font.pixelSize: root.uiFontBodySmall
             }
 
             Item { Layout.fillWidth: true }
@@ -1885,7 +1908,7 @@ Item {
               text: root.netLegend()
               color: root.faintText
               font.family: Style.font.family
-              font.pixelSize: Style.font.bodySmall
+              font.pixelSize: root.uiFontBodySmall
               horizontalAlignment: Text.AlignRight
               elide: Text.ElideRight
               Layout.maximumWidth: root.contentWidth * 0.68
@@ -1898,7 +1921,7 @@ Item {
             text: root.tr("OTHER", "ПРОЧЕЕ")
             color: root.mutedText
             font.family: Style.font.family
-            font.pixelSize: Style.font.body
+            font.pixelSize: root.uiFontBody
             font.bold: true
             font.letterSpacing: 0.6
             Layout.topMargin: Style.space(3)
@@ -1935,7 +1958,7 @@ Item {
                     text: root.labelText(otherMetric.modelData)
                     color: root.tint(Commons.Color.popups.text, 0.88)
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.bodySmall
+                    font.pixelSize: root.uiFontBodySmall
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                   }
@@ -1944,7 +1967,7 @@ Item {
                     text: root.valueText(otherMetric.modelData)
                     color: otherMetric.ink
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.subtitle
+                    font.pixelSize: root.uiFontSubtitle
                     font.bold: true
                   }
                 }
@@ -1961,7 +1984,7 @@ Item {
               : (root.error !== "" ? "lmon: " + root.error : root.tr("lmon: waiting for sample", "lmon: ждём замер"))
             color: root.error !== "" ? root.critColor : root.idleColor
             font.family: Style.font.family
-            font.pixelSize: Style.font.body
+            font.pixelSize: root.uiFontBody
             wrapMode: Text.Wrap
           }
 
@@ -1976,7 +1999,7 @@ Item {
               text: root.tr("Esc · close", "Esc · закрыть")
               color: root.faintText
               font.family: Style.font.family
-              font.pixelSize: Style.font.bodySmall
+              font.pixelSize: root.uiFontBodySmall
               Layout.alignment: Qt.AlignVCenter
             }
 
@@ -1998,7 +2021,7 @@ Item {
                 text: root.missingBinary ? root.tr("Retry →", "Повторить →") : "lmon →"
                 color: root.okColor
                 font.family: Style.font.family
-                font.pixelSize: Style.font.body
+                font.pixelSize: root.uiFontBody
                 font.bold: true
               }
 

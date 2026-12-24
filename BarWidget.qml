@@ -443,7 +443,8 @@ BarWidget {
       text: ""
       hasVisualContent: true
       keepSpace: true
-      fixedWidth: Math.max(1, root.barRows.length * root.gaugeWidth + Math.max(0, root.barRows.length - 1) * root.gaugeGap)
+      fixedWidth: Math.max(1, root.barRows.length * root.gaugeWidth + Math.max(0, root.barRows.length - 1) * root.gaugeGap
+        + 2 * Style.space(4))
       fixedHeight: root.barSize
       tooltipText: root.groupTooltip()
       onPressed: function(button) {

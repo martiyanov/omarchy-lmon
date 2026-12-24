@@ -34,3 +34,29 @@ test("the TUI is never launched until setup has verified the helper", () => {
   const panel = read("Panel.qml");
   assert.match(panel, /root\.hostWidget\.helperReady !== true/);
 });
+
+test("the summary card is persistent/fixed-height and CPU tick optics are guarded", () => {
+  const qml = read("Panel.qml");
+  assert.match(qml, /id: summaryCard/);
+  assert.match(qml, /Layout\.preferredHeight: Style\.space\(56\)/);
+  assert.ok(!qml.includes("genericAlertRow"), "the old conditional alert block must be gone");
+  assert.match(qml, /var axisLeft = Style\.space\(36\)/);
+});
+
+test("compact padding and the one-to-two-point type reduction are present", () => {
+  const qml = read("Panel.qml");
+  assert.match(qml, /panelPad: Math\.round\(Style\.spacing\.popupPadding \/ 2\)/);
+  assert.match(qml, /uiFontHeading: Math\.max\(8, Style\.font\.heading - 2\)/);
+  assert.match(qml, /uiFontBody: Math\.max\(8, Style\.font\.body - 1\)/);
+  assert.ok(!/LMON-GEOM\d/.test(qml));
+});
+
+test("layout uses one fixed CPU slot so calm and alert keep the same height", () => {
+  const qml = read("Panel.qml");
+  assert.match(qml, /id: cpuSlot/);
+  assert.match(qml, /id: cpuSlot[\s\S]{0,500}Layout\.minimumHeight: Style\.space\(230\)[\s\S]{0,200}Layout\.preferredHeight: Style\.space\(230\)[\s\S]{0,200}Layout\.maximumHeight: Style\.space\(230\)/);
+  assert.match(qml, /id: cpuAlertCard[\s\S]{0,500}anchors\.fill: parent/);
+  assert.match(qml, /id: cpuCalmCard[\s\S]{0,500}anchors\.fill: parent/);
+  assert.match(qml, /spacing: Style\.space\(2\)\n\s+Layout\.fillHeight: false\n\s+Layout\.minimumHeight: Style\.space\(56\)\n\s+Layout\.preferredHeight: Style\.space\(56\)\n\s+Layout\.maximumHeight: Style\.space\(56\)/);
+  assert.ok(!/id: cpu(?:Alert|Calm)Card[\s\S]{0,300}Layout\.fillHeight: true/.test(qml));
+});
