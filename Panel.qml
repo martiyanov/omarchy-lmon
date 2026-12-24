@@ -21,10 +21,11 @@ Item {
 
   readonly property int panelWidth: Style.space(376)
   readonly property int panelPad: Style.spacing.popupPadding
-  // Leave a small right inset in addition to the panel padding. On the
-  // 1074-px-wide Try Omarchy monitor the old 348-px column ran right up to
-  // the card border, making the last character look clipped.
-  readonly property int contentWidth: root.panelWidth - root.panelPad * 2 - Style.space(6)
+  // KeyboardPanel already removes its own card padding from the area it
+  // gives us. This column starts at panelPad inside that area, so its width
+  // must stop another panelPad before the right edge. Otherwise the content
+  // runs into the border and the rightmost glyph looks clipped.
+  readonly property int contentWidth: root.panelWidth - root.panelPad * 4
   // The popup height is deliberately stable: warning cards come and go,
   // the window must not jump. The CPU chart is the flexible row and fills
   // whatever is left when the alert is absent.
@@ -437,10 +438,7 @@ Item {
   }
 
   function cpuLegend() {
-    if (root.cpuCol && root.tempAvailable) return "CPU usage · temperature"
-    if (root.tempAvailable) return "temperature"
-    if (root.cpuCol) return "CPU usage"
-    return ""
+    return root.cpuCol ? "CPU usage" : ""
   }
 
   function cpuAlertPhrase() {
@@ -485,30 +483,23 @@ Item {
     return h - pad - f * (h - pad * 2)
   }
 
-  function paintLine(ctx, samples, w, h, minV, maxV, color, lineWidth, dashed) {
-    if (!samples || samples.length === 0) return
-    var n = samples.length
+  function paintHistogram(ctx, samples, span, plotW, h, minV, maxV, color) {
+    if (!samples || samples.length === 0 || plotW <= 0) return
+    var slot = plotW / Math.max(1, span)
+    var barW = Math.max(2, Math.min(Style.space(8), Math.floor(slot * 0.68)))
+    var offset = span - samples.length
+    var base = root.chartY(minV, minV, maxV, h)
     ctx.save()
-    ctx.beginPath()
-    ctx.lineWidth = lineWidth
-    ctx.strokeStyle = color
-    ctx.lineJoin = "round"
-    ctx.lineCap = "round"
-    ctx.setLineDash(dashed ? [2, 2] : [])
-    for (var i = 0; i < n; i++) {
-      var x = n === 1 ? w : i * w / (n - 1)
-      var y = root.chartY(samples[i].v, minV, maxV, h)
-      if (i === 0) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
-    }
-    ctx.stroke()
-    ctx.setLineDash([])
-    var lastX = n === 1 ? w : w
-    var lastY = root.chartY(samples[n - 1].v, minV, maxV, h)
-    ctx.beginPath()
-    ctx.arc(lastX, lastY, lineWidth + 0.5, 0, Math.PI * 2)
     ctx.fillStyle = color
-    ctx.fill()
+    for (var i = 0; i < samples.length; i++) {
+      var value = Number(samples[i].v)
+      if (!isFinite(value)) continue
+      var y = root.chartY(value, minV, maxV, h)
+      var barH = Math.round(base - y)
+      if (barH < 1) continue
+      var x = Math.round((i + offset) * slot + (slot - barW) / 2)
+      ctx.fillRect(x, Math.round(y), barW, barH)
+    }
     ctx.restore()
   }
 
@@ -516,20 +507,14 @@ Item {
     if (!ctx || w <= 0 || h <= 0) return
     ctx.reset()
     var cS = root.histFor("C")
-    var tS = root.histFor("T")
     var emphasize = root.cpuAlertShown
-    var hasTemp = root.tempAvailable
+    var cState = root.cpuCol ? String(root.cpuCol.state || "blank") : "blank"
+    var cColor = emphasize ? root.stateColor(cState) : root.quietStateColor(cState)
     var axisInk = root.tint(Commons.Color.popups.text, 0.78)
     var gridInk = root.tint(Commons.Color.popups.text, 0.10)
     var axisLeft = Style.space(30)
-    var axisRight = hasTemp ? Style.space(30) : 0
-    var plotW = Math.max(10, w - axisLeft - axisRight)
-    var axisFont = "600 " + Style.font.bodySmall + "px " + Style.font.family
-    var tempTop = 100
-    var tempBottom = 40
-    var tempWarn = root.thresholdMap.T[1]
-    var tempCrit = root.thresholdMap.T[2]
-    var ty = root.chartY(tempWarn, tempBottom, tempTop, h)
+    var plotW = Math.max(10, w - axisLeft)
+    var axisFont = "600 " + Style.font.body + "px " + Style.font.family
 
     ctx.save()
     ctx.lineWidth = 1
@@ -543,35 +528,11 @@ Item {
     }
     ctx.restore()
 
-    if (hasTemp) {
-      ctx.save()
-      ctx.beginPath()
-      ctx.moveTo(axisLeft, ty)
-      ctx.lineTo(axisLeft + plotW, ty)
-      ctx.setLineDash([3, 3])
-      ctx.lineWidth = 1
-      ctx.strokeStyle = root.tint(root.warnColor, 0.55)
-      ctx.stroke()
-      ctx.strokeStyle = root.tint(root.critColor, 0.36)
-      ctx.beginPath()
-      ctx.moveTo(axisLeft, root.chartY(tempCrit, tempBottom, tempTop, h))
-      ctx.lineTo(axisLeft + plotW, root.chartY(tempCrit, tempBottom, tempTop, h))
-      ctx.stroke()
-      ctx.restore()
-    }
-
-    var cState = root.cpuCol ? String(root.cpuCol.state || "blank") : "blank"
-    var tState = root.tempCol ? String(root.tempCol.state || "blank") : "blank"
-    var cColor = emphasize ? root.stateColor(cState) : root.quietStateColor(cState)
-    var tColor = emphasize ? root.stateColor(tState) : root.quietStateColor(tState)
-
     ctx.save()
     ctx.translate(axisLeft, 0)
-    root.paintLine(ctx, cS, plotW, h, 0, 100, cColor, 1.8, false)
-    if (hasTemp) root.paintLine(ctx, tS, plotW, h, tempBottom, tempTop, tColor, 2.0, false)
+    root.paintHistogram(ctx, cS, Math.max(1, cS.length), plotW, h, 0, 100, cColor)
     ctx.restore()
 
-    // The scales are always visible: a line without its range is decoration.
     ctx.save()
     ctx.font = axisFont
     ctx.textBaseline = "middle"
@@ -580,14 +541,6 @@ Item {
     ctx.fillText("100%", 0, root.chartY(100, 0, 100, h))
     ctx.fillText("50", 0, root.chartY(50, 0, 100, h))
     ctx.fillText("0", 0, root.chartY(0, 0, 100, h))
-    if (hasTemp) {
-      ctx.textAlign = "right"
-      ctx.fillText(tempTop + "°", w, root.chartY(tempTop, tempBottom, tempTop, h))
-      ctx.fillStyle = root.tint(root.warnColor, 0.82)
-      ctx.fillText(tempWarn + "°", w, ty)
-      ctx.fillStyle = axisInk
-      ctx.fillText(tempBottom + "°", w, root.chartY(tempBottom, tempBottom, tempTop, h))
-    }
     ctx.restore()
   }
 
@@ -614,7 +567,7 @@ Item {
     if (span === 0) return
     var axisLeft = Style.space(38)
     var plotW = Math.max(10, w - axisLeft)
-    var axisFont = "600 " + Style.font.bodySmall + "px " + Style.font.family
+    var axisFont = "600 " + Style.font.body + "px " + Style.font.family
     var scaleMax = root.netScaleMax()
     var warnAt = root.netWarnAt()
     var critAt = root.netCritAt()
@@ -669,7 +622,7 @@ Item {
     for (var u = 0; u < unique.length; u++) {
       var tick = unique[u]
       var tickY = root.chartY(tick, 0, scaleMax, h)
-      if (lastLabelY > -500 && Math.abs(tickY - lastLabelY) < Style.font.bodySmall * 1.25) continue
+      if (lastLabelY > -500 && Math.abs(tickY - lastLabelY) < Style.font.body * 1.25) continue
       lastLabelY = tickY
       var label = String(tick) + (tick === scaleMax ? "ms" : "")
       ctx.fillText(label, 0, tickY)
@@ -678,32 +631,38 @@ Item {
 
     var nColor = root.quietStateColor(root.netCol ? String(root.netCol.state || "blank") : "blank")
     var gColor = root.quietStateColor(root.gatewayCol ? String(root.gatewayCol.state || "blank") : "blank")
+    var both = root.netCol !== null && root.gatewayCol !== null
+    var slot = plotW / Math.max(1, span)
+    var groupW = Math.max(2, Math.floor(slot * 0.82))
+    var innerGap = Math.max(1, Math.floor(slot * 0.10))
+    var netW = Math.max(1, Math.floor((groupW - innerGap) * 0.62))
+    var gatewayW = Math.max(1, groupW - innerGap - netW)
+    var singleW = Math.max(2, Math.min(Style.space(8), Math.floor(slot * 0.68)))
+    var nOff = span - nS.length
+    var gOff = span - gS.length
+    var base = root.chartY(0, 0, scaleMax, h)
 
-    function drawSeries(samples, color, width, dashed) {
-      if (samples.length === 0) return
-      var offset = span - samples.length
-      ctx.save()
-      ctx.beginPath()
-      ctx.lineWidth = width
-      ctx.strokeStyle = color
-      ctx.lineJoin = "round"
-      ctx.lineCap = "round"
-      ctx.setLineDash(dashed ? [2, 2] : [])
-      for (var i = 0; i < samples.length; i++) {
-        var x = span === 1 ? plotW : (i + offset) * plotW / (span - 1)
-        var y = root.chartY(Number(samples[i].v), 0, scaleMax, h)
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-      }
-      ctx.stroke()
-      ctx.setLineDash([])
-      ctx.restore()
+    function drawBar(x, value, barW, color) {
+      var y = root.chartY(Number(value), 0, scaleMax, h)
+      var barH = Math.round(base - y)
+      if (barH < 1) return
+      ctx.fillStyle = color
+      ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(barW)), barH)
     }
 
     ctx.save()
     ctx.translate(axisLeft, 0)
-    drawSeries(gS, gColor, 1.4, true)
-    drawSeries(nS, nColor, 1.8, false)
+    for (var i = 0; i < span; i++) {
+      if (both) {
+        var groupX = i * slot + (slot - groupW) / 2
+        if (i >= nOff) drawBar(groupX, nS[i - nOff].v, netW, nColor)
+        if (i >= gOff) drawBar(groupX + netW + innerGap, gS[i - gOff].v, gatewayW, gColor)
+      } else if (root.netCol !== null) {
+        if (i >= nOff) drawBar(i * slot + (slot - singleW) / 2, nS[i - nOff].v, singleW, nColor)
+      } else {
+        if (i >= gOff) drawBar(i * slot + (slot - singleW) / 2, gS[i - gOff].v, singleW, gColor)
+      }
+    }
     ctx.restore()
   }
 
@@ -832,10 +791,12 @@ Item {
   }
 
   function netLegend() {
-    var out = []
-    if (root.netCol !== null) out.push("solid internet")
-    if (root.gatewayCol !== null) out.push("dashed gateway")
-    return out.join(" · ")
+    var n = root.netCol !== null
+    var g = root.gatewayCol !== null
+    if (n && g) return "wide internet · narrow gateway"
+    if (n) return "internet"
+    if (g) return "gateway"
+    return ""
   }
 
   function gatewayCaption() {
@@ -922,12 +883,12 @@ Item {
           y: root.panelPad
           width: root.contentWidth
           height: root.panelHeight - root.panelPad * 2
-          spacing: Style.space(5)
+          spacing: Style.space(7)
 
           // --------------------------------------------------------- header
           RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: Style.space(19)
+            Layout.preferredHeight: Style.space(22)
             spacing: Style.space(6)
 
             Rectangle {
@@ -952,7 +913,7 @@ Item {
               text: "system pulse"
               color: root.faintText
               font.family: Style.font.family
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               font.capitalization: Font.AllUppercase
               Layout.alignment: Qt.AlignVCenter
             }
@@ -963,7 +924,7 @@ Item {
               text: root.sampledAt()
               color: root.faintText
               font.family: Style.font.family
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               Layout.alignment: Qt.AlignVCenter
             }
 
@@ -971,7 +932,7 @@ Item {
               text: "×"
               color: root.tint(Commons.Color.popups.text, 0.64)
               font.family: Style.font.family
-              font.pixelSize: Style.font.title
+              font.pixelSize: Style.font.heading
               Layout.alignment: Qt.AlignVCenter
               MouseArea {
                 anchors.fill: parent
@@ -985,14 +946,14 @@ Item {
           RowLayout {
             visible: root.rows.length > 0
             Layout.fillWidth: true
-            Layout.preferredHeight: Style.space(22)
+            Layout.preferredHeight: Style.space(25)
             spacing: Style.space(6)
 
             Text {
               text: root.summaryGlyph
               color: root.summaryColor
               font.family: Style.font.family
-              font.pixelSize: Style.font.title
+              font.pixelSize: Style.font.heading
               font.bold: true
               Layout.alignment: Qt.AlignVCenter
             }
@@ -1012,7 +973,7 @@ Item {
               text: root.summaryDetail
               color: root.primaryIssue ? root.tint(root.summaryColor, 0.80) : root.mutedText
               font.family: Style.font.family
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               Layout.alignment: Qt.AlignVCenter
               elide: Text.ElideRight
               Layout.maximumWidth: root.contentWidth * 0.55
@@ -1040,7 +1001,7 @@ Item {
                 text: root.summaryGlyph
                 color: root.summaryColor
                 font.family: Style.font.family
-                font.pixelSize: Style.font.title
+                font.pixelSize: Style.font.heading
                 font.bold: true
                 Layout.alignment: Qt.AlignVCenter
               }
@@ -1054,7 +1015,7 @@ Item {
                   text: root.primaryIssue ? root.alertSentence(root.primaryIssue) : ""
                   color: root.mutedText
                   font.family: Style.font.family
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   Layout.fillWidth: true
                   elide: Text.ElideRight
                 }
@@ -1100,7 +1061,7 @@ Item {
                   text: root.cpuAlertKind()
                   color: root.mutedText
                   font.family: Style.font.family
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   font.bold: true
                   Layout.alignment: Qt.AlignBaseline
                 }
@@ -1154,7 +1115,7 @@ Item {
                       text: "TEMP"
                       color: root.faintText
                       font.family: Style.font.family
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       font.bold: true
                       font.letterSpacing: 0.6
                     }
@@ -1179,7 +1140,7 @@ Item {
                     text: root.cpuFocusCol ? root.alertSentence(root.cpuFocusCol) : ""
                     color: root.mutedText
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                   }
@@ -1201,7 +1162,7 @@ Item {
                         : "CPU usage " + (root.cpuCol ? root.valueText(root.cpuCol) : "·")
                       color: root.stateColor(root.cpuCol ? root.cpuCol.state : "blank")
                       font.family: Style.font.family
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                     }
                   }
 
@@ -1236,7 +1197,7 @@ Item {
                       text: "CPU waiting on input/output " + (root.iowaitCol ? root.valueText(root.iowaitCol) : "·")
                       color: root.stateColor(root.iowaitCol ? root.iowaitCol.state : "blank")
                       font.family: Style.font.family
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       elide: Text.ElideRight
                       Layout.fillWidth: true
                     }
@@ -1257,7 +1218,7 @@ Item {
                       text: "Load average " + (root.loadCol ? root.valueText(root.loadCol) : "·")
                       color: root.stateColor(root.loadCol ? root.loadCol.state : "blank")
                       font.family: Style.font.family
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                     }
                   }
                 }
@@ -1292,7 +1253,7 @@ Item {
                   text: root.histCaption(["C", "T"], "samples")
                   color: root.faintText
                   font.family: Style.font.family
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                 }
 
                 Item { Layout.fillWidth: true }
@@ -1301,7 +1262,7 @@ Item {
                   text: root.cpuLegend()
                   color: root.faintText
                   font.family: Style.font.family
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                 }
               }
             }
@@ -1341,7 +1302,7 @@ Item {
                       text: modelData.label
                       color: root.mutedText
                       font.family: Style.font.family
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       Layout.alignment: Qt.AlignBaseline
                     }
 
@@ -1405,7 +1366,7 @@ Item {
                   text: root.histCaption(["C", "T"], "samples")
                   color: root.faintText
                   font.family: Style.font.family
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                 }
 
                 Item { Layout.fillWidth: true }
@@ -1414,7 +1375,7 @@ Item {
                   text: root.cpuLegend()
                   color: root.faintText
                   font.family: Style.font.family
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                 }
               }
             }
@@ -1425,22 +1386,22 @@ Item {
             visible: root.hasStorageGroup
             Layout.fillWidth: true
             spacing: Style.space(5)
-            Layout.topMargin: Style.space(3)
+            Layout.topMargin: Style.space(5)
 
             Text {
               text: "MEMORY & STORAGE"
               color: root.mutedText
               font.family: Style.font.family
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.body
               font.bold: true
               font.letterSpacing: 0.6
             }
 
             Text {
-              text: "RAM · swap on disk · root disk"
+              text: "RAM · swap · root disk"
               color: root.faintText
               font.family: Style.font.family
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               elide: Text.ElideRight
               Layout.fillWidth: true
             }
@@ -1450,7 +1411,7 @@ Item {
             visible: root.hasStorageGroup
             Layout.fillWidth: true
             spacing: Style.space(2)
-            Layout.preferredHeight: Style.space(50)
+            Layout.preferredHeight: Style.space(56)
 
             Rectangle {
               id: memCard
@@ -1478,7 +1439,7 @@ Item {
                     text: "RAM"
                     color: root.tint(Commons.Color.popups.text, 0.88)
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.bodySmall
+                    font.pixelSize: Style.font.subtitle
                     font.bold: true
                   }
 
@@ -1488,7 +1449,7 @@ Item {
                     text: root.hideValueFor("M") ? "" : (root.memCol ? root.valueText(root.memCol) : "·")
                     color: root.quietStateColor(root.memCol ? root.memCol.state : "blank")
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.title
+                    font.pixelSize: Style.font.heading
                     font.bold: true
                   }
                 }
@@ -1512,7 +1473,7 @@ Item {
                   text: "used"
                   color: root.faintText
                   font.family: Style.font.family
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                 }
               }
             }
@@ -1545,7 +1506,7 @@ Item {
                     text: "Swap"
                     color: root.tint(Commons.Color.popups.text, 0.88)
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.bodySmall
+                    font.pixelSize: Style.font.subtitle
                     font.bold: true
                   }
 
@@ -1555,7 +1516,7 @@ Item {
                     text: root.hideValueFor("S") ? "" : (root.swapCol ? root.valueText(root.swapCol) : "·")
                     color: root.quietStateColor(root.swapCol ? root.swapCol.state : "blank")
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.title
+                    font.pixelSize: Style.font.heading
                     font.bold: true
                   }
                 }
@@ -1579,7 +1540,7 @@ Item {
                   text: "on disk"
                   color: root.faintText
                   font.family: Style.font.family
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                 }
               }
             }
@@ -1612,7 +1573,7 @@ Item {
                     text: "Disk"
                     color: root.tint(Commons.Color.popups.text, 0.88)
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.bodySmall
+                    font.pixelSize: Style.font.subtitle
                     font.bold: true
                   }
 
@@ -1622,7 +1583,7 @@ Item {
                     text: root.hideValueFor("U") ? "" : (root.diskCol ? root.valueText(root.diskCol) : "·")
                     color: root.quietStateColor(root.diskCol ? root.diskCol.state : "blank")
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.title
+                    font.pixelSize: Style.font.heading
                     font.bold: true
                   }
                 }
@@ -1646,7 +1607,7 @@ Item {
                   text: "root volume"
                   color: root.faintText
                   font.family: Style.font.family
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                 }
               }
             }
@@ -1657,13 +1618,13 @@ Item {
             visible: root.hasNetworkGroup
             Layout.fillWidth: true
             spacing: Style.space(5)
-            Layout.topMargin: Style.space(3)
+            Layout.topMargin: Style.space(5)
 
             Text {
               text: "NETWORK CHECKS"
               color: root.mutedText
               font.family: Style.font.family
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.body
               font.bold: true
               font.letterSpacing: 0.6
             }
@@ -1672,7 +1633,7 @@ Item {
               text: root.netSubtitle()
               color: root.faintText
               font.family: Style.font.family
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               Layout.fillWidth: true
               elide: Text.ElideRight
             }
@@ -1682,10 +1643,11 @@ Item {
             visible: root.hasNetworkGroup
             Layout.fillWidth: true
             spacing: Style.space(4)
-            Layout.preferredHeight: Style.space(61)
-
+            Layout.preferredHeight: Style.space(68)
             ColumnLayout {
-              Layout.preferredWidth: Style.space(30)
+              Layout.preferredWidth: Style.space(64)
+              Layout.minimumWidth: Style.space(64)
+              Layout.maximumWidth: Style.space(64)
               Layout.alignment: Qt.AlignVCenter
               spacing: 0
 
@@ -1693,7 +1655,7 @@ Item {
                 text: "You"
                 color: root.tint(Commons.Color.popups.text, 0.88)
                 font.family: Style.font.family
-                font.pixelSize: Style.font.bodySmall
+                font.pixelSize: Style.font.subtitle
                 font.bold: true
                 Layout.alignment: Qt.AlignHCenter
               }
@@ -1702,7 +1664,7 @@ Item {
                 text: "local"
                 color: root.faintText
                 font.family: Style.font.family
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 Layout.alignment: Qt.AlignHCenter
               }
             }
@@ -1729,6 +1691,8 @@ Item {
             ColumnLayout {
               visible: root.gatewayCol !== null
               Layout.preferredWidth: Style.space(64)
+              Layout.minimumWidth: Style.space(64)
+              Layout.maximumWidth: Style.space(64)
               Layout.alignment: Qt.AlignVCenter
               spacing: 0
 
@@ -1745,7 +1709,7 @@ Item {
                 text: "Gateway"
                 color: root.tint(Commons.Color.popups.text, 0.88)
                 font.family: Style.font.family
-                font.pixelSize: Style.font.bodySmall
+                font.pixelSize: Style.font.subtitle
                 font.bold: true
                 Layout.alignment: Qt.AlignHCenter
               }
@@ -1754,7 +1718,7 @@ Item {
                 text: root.gatewayCaption()
                 color: root.quietStateColor(root.gatewayCol ? root.gatewayCol.state : "blank")
                 font.family: Style.font.family
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 horizontalAlignment: Text.AlignHCenter
                 Layout.fillWidth: true
               }
@@ -1782,6 +1746,8 @@ Item {
             ColumnLayout {
               visible: root.netCol !== null
               Layout.preferredWidth: Style.space(64)
+              Layout.minimumWidth: Style.space(64)
+              Layout.maximumWidth: Style.space(64)
               Layout.alignment: Qt.AlignVCenter
               spacing: 0
 
@@ -1798,7 +1764,7 @@ Item {
                 text: "Internet"
                 color: root.tint(Commons.Color.popups.text, 0.88)
                 font.family: Style.font.family
-                font.pixelSize: Style.font.bodySmall
+                font.pixelSize: Style.font.subtitle
                 font.bold: true
                 Layout.alignment: Qt.AlignHCenter
               }
@@ -1807,7 +1773,7 @@ Item {
                 text: root.networkCaption()
                 color: root.quietStateColor(root.netCol ? root.netCol.state : "blank")
                 font.family: Style.font.family
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 horizontalAlignment: Text.AlignHCenter
                 Layout.fillWidth: true
               }
@@ -1841,7 +1807,7 @@ Item {
               text: "collecting ping history…"
               color: root.faintText
               font.family: Style.font.family
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
             }
           }
 
@@ -1854,7 +1820,7 @@ Item {
               text: root.histCaption(["N", "G"], "pings")
               color: root.faintText
               font.family: Style.font.family
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
             }
 
             Item { Layout.fillWidth: true }
@@ -1863,10 +1829,10 @@ Item {
               text: root.netLegend()
               color: root.faintText
               font.family: Style.font.family
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               horizontalAlignment: Text.AlignRight
               elide: Text.ElideRight
-              Layout.maximumWidth: root.contentWidth * 0.55
+              Layout.maximumWidth: root.contentWidth * 0.68
             }
           }
 
@@ -1876,7 +1842,7 @@ Item {
             text: "OTHER"
             color: root.mutedText
             font.family: Style.font.family
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.body
             font.bold: true
             font.letterSpacing: 0.6
             Layout.topMargin: Style.space(3)
@@ -1913,7 +1879,7 @@ Item {
                     text: root.labelText(otherMetric.modelData)
                     color: root.tint(Commons.Color.popups.text, 0.88)
                     font.family: Style.font.family
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                   }
@@ -1939,7 +1905,7 @@ Item {
               : (root.error !== "" ? "lmon: " + root.error : "lmon: waiting for sample")
             color: root.error !== "" ? root.critColor : root.idleColor
             font.family: Style.font.family
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.body
             wrapMode: Text.Wrap
           }
 
@@ -1948,13 +1914,13 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: Style.spacing.controlHeight
             spacing: Style.space(8)
-            Layout.topMargin: Style.space(3)
+            Layout.topMargin: Style.space(5)
 
             Text {
               text: "Esc · close"
               color: root.faintText
               font.family: Style.font.family
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               Layout.alignment: Qt.AlignVCenter
             }
 
@@ -1976,7 +1942,7 @@ Item {
                 text: root.missingBinary ? "Install guide →" : "lmon →"
                 color: root.okColor
                 font.family: Style.font.family
-                font.pixelSize: Style.font.bodySmall
+                font.pixelSize: Style.font.body
                 font.bold: true
               }
 

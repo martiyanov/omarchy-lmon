@@ -13,9 +13,9 @@ of truth.
 
 - bar: **five segment gauges by default — CPU, memory, network latency, CPU temperature, disk**;
 - click: any point of the whole bar widget opens the new calm / attention popup; **Escape** closes; **Enter** or the button opens the full lmon TUI;
-- popup: a compact dashboard built around relationships: one CPU + temperature block with shared history, a RAM → Swap → Disk chain, and a You → Gateway → Internet route with ping history;
+- popup: a compact dashboard with a per-sample CPU usage histogram, a RAM · Swap · Disk group and a You → Gateway → Internet check row with a ping histogram;
 - normal state is muted; **only an indicator that crosses a threshold becomes a large coloured card**, with a plain-language sentence naming the culprit;
-- history: the last 30 samples are kept in memory for CPU, temperature, gateway and internet latency;
+- history: the last 30 samples are kept in memory for CPU usage, gateway and internet latency; temperature is shown as a current value (and thermometer when it matters);
 - theme: typography, corners, padding and bar size follow Omarchy's `Style` tokens; semantic state colours adapt to light and dark surfaces (see below);
 - no text labels in the bar in the default `blocks` style; no separate settings window.
 
@@ -98,8 +98,8 @@ Every item uses a five-segment vertical gauge, filled from the bottom to the
 top. 100% fills all five segments; 0% leaves only the track visible. The
 filled colour is the state colour from lmon: normal is muted, warning amber,
 critical/no-reply urgent, and no-sensor/blank muted slate. No labels are
-drawn in the bar. Hover the gauge to get the expanded text tooltip
-(`CPU: 27% (ok)`, `MEM: 58% (warning)`, etc.).
+drawn in the bar. Hover the gauge for a vertical tooltip — one metric per
+line, top to bottom, then a click hint (for example `CPU: 27% (ok)`).
 
 Percentage metrics (`C` CPU, `M` memory, `S` swap, `U` disk, `I` iowait,
 `P` GPU, `B` battery, `F` fan) fill by percentage. For non-percentage
@@ -111,17 +111,19 @@ you need an exact numeric value for those in the bar.
 The popup is a compact system pulse, not a wall of cards. Its layout follows
 related signals:
 
-- **CPU** — usage, CPU temperature, load and the 60-second usage/temperature
-  graph share one block. When CPU is over a threshold, this block becomes the
-  large attention card: a thermometer, one big value, the limit sentence,
-  CPU usage fill, `CPU waiting on input/output`, load and a two-line history
-  on the same time axis.
-- **Memory chain** — `RAM → Swap → Disk` in one row. Swap is labelled
-  **on disk**, Disk **root volume**. The arrows make the relationship clear:
-  swap is where memory spills to disk.
-- **Network route** — `You → Gateway → Internet`, with the latency attached
-  to the hop it belongs to. Below it is the shared ping history: solid
-  Internet, dashed Gateway, 50 ms threshold line.
+- **CPU** — usage, temperature, load and the last-30-sample CPU usage
+  histogram share one block. When CPU is over a threshold, this block becomes
+  the large attention card: a thermometer when the sensor exists, one big
+  value, the limit sentence, CPU usage fill, `CPU waiting on input/output`,
+  load and a per-sample histogram on a single 0–100% axis. Temperature stays
+  a current value and thermometer; it is not a second line on the CPU axis.
+- **Memory & storage** — `RAM`, `Swap` (`on disk`) and `Disk` (`root volume`)
+  in one row, without causal arrows: swap is not always the same disk as the
+  root volume.
+- **Network checks** — `You → Gateway → Internet`; values sit beside their
+  node (`GTW 0 ms`, `NET 67 ms`), because NET is RTT to the internet from the
+  machine, not a per-hop latency. Below is the shared ping histogram: wide
+  Internet bars, narrow Gateway bars, on one ms axis with 150 / 300 ms limits.
 - **Other** — any non-default columns you add (`GPU`, `Battery`, `Fan`, disk
   latency, queues, RX/TX, …) appear in a compact secondary list.
 
@@ -148,17 +150,19 @@ marks, `warning` starts above yellow and `critical` at red. For example,
 NET is `50 / 150 / 300 ms` — the warning threshold is 150 ms and the critical
 one is 300 ms — CPU is `50 / 80 / 100`, temperature `60 / 75 / 90`, disk
 `80 / 90 / 100`, swap `30 / 70 / 100`, iowait `5 / 20 / 50`, gateway
-`10 / 50 / 100`. The ping graph expands its scale when a value exceeds the
+`10 / 50 / 100`. The ping histogram expands its scale when a value exceeds the
 critical mark (e.g. 803 ms on a 950 ms scale) and always shows its limits.
 
 ### History
 
 The BarWidget keeps the last **30** sampled values in memory for the
-columns present in the response (CPU `C`, temperature `T`, gateway `G` and
-internet `N` are drawn). History is local and in-memory only; it starts
-again when the shell restarts. The graph caption shows how many samples are
-available (`last 18 samples`, `last 18 pings`), so a short history is never
-presented as a full one.
+popup columns present in the response; the charts draw CPU usage (`C`),
+gateway (`G`) and internet (`N`). History is local and in-memory only and
+starts again when the shell restarts. **Each bar is one sample** — no line
+between samples and no invented values in between. The caption shows how many
+samples are available (`last 18 samples`, `last 18 pings`), so a short history
+is never presented as a full one. Temperature is a current value, not a
+second historical scale.
 
 ### Colours and accessibility
 

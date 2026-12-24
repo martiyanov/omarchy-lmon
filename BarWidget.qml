@@ -77,42 +77,6 @@ BarWidget {
     return out
   }
 
-  // One short label in the bar helps a new user identify the culprit without
-  // remembering the five-column order. Its width is reserved in every state,
-  // so the bar never shifts when a warning appears.
-  readonly property int alertLabelWidth: Style.space(30)
-  readonly property var barAlertRow: {
-    // Mirror Panel.primaryIssue: by severity, then by the popup column order.
-    // Otherwise the bar could label CPU while the popup names Internet.
-    var best = null
-    var bestRank = 0
-    var ids = tokens(root.panelCols)
-    for (var i = 0; i < ids.length; i++) {
-      var row = columnFor(ids[i])
-      if (!row) continue
-      var state = String(row.state || "blank")
-      var rank = state === "critical" || state === "no_reply" ? 3
-        : (state === "warning" ? 2 : 0)
-      if (rank > bestRank) {
-        bestRank = rank
-        best = row
-      }
-    }
-    if (best) return best
-    for (var j = 0; j < root.barRows.length; j++) {
-      var s2 = String(root.barRows[j].state || "blank")
-      var r2 = s2 === "critical" || s2 === "no_reply" ? 3 : (s2 === "warning" ? 2 : 0)
-      if (r2 > bestRank) { bestRank = r2; best = root.barRows[j] }
-    }
-    return best
-  }
-  readonly property string barAlertLabel: root.barAlertRow
-    ? String(root.barAlertRow.head || root.barAlertRow.id || "").toUpperCase()
-    : ""
-  readonly property color barAlertColor: root.barAlertRow
-    ? root.stateColor(String(root.barAlertRow.state || "blank"))
-    : root.contrastColor
-
   function shellQuote(value) {
     return "'" + String(value).replace(/'/g, "'\\''") + "'"
   }
@@ -222,7 +186,7 @@ BarWidget {
         parts.push(head + ": " + valueText(col) + " (" + String(col.state || "blank") + ")")
       }
     }
-    return parts.join(" · ") + " — click for details"
+    return parts.join("\n") + "\nclick for details"
   }
 
   function groupText() {
@@ -394,8 +358,7 @@ BarWidget {
       text: ""
       hasVisualContent: true
       keepSpace: true
-      fixedWidth: Math.max(1, root.alertLabelWidth + root.gaugeGap
-        + root.barRows.length * root.gaugeWidth + Math.max(0, root.barRows.length - 1) * root.gaugeGap)
+      fixedWidth: Math.max(1, root.barRows.length * root.gaugeWidth + Math.max(0, root.barRows.length - 1) * root.gaugeGap)
       fixedHeight: root.barSize
       tooltipText: root.groupTooltip()
       onPressed: function(button) {
@@ -405,19 +368,6 @@ BarWidget {
       Row {
         anchors.centerIn: parent
         spacing: root.gaugeGap
-
-        Text {
-          width: root.alertLabelWidth
-          height: root.barSize
-          text: root.barAlertLabel
-          color: root.barAlertColor
-          font.family: root.bar ? root.bar.fontFamily : Style.font.family
-          font.pixelSize: Style.font.caption
-          font.bold: true
-          horizontalAlignment: Text.AlignRight
-          verticalAlignment: Text.AlignVCenter
-          elide: Text.ElideLeft
-        }
 
         Repeater {
           model: root.barRows
