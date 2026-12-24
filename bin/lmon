@@ -1,16 +1,15 @@
 #!/bin/sh
 set -eu
 
-HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-ROOT=$(dirname "$HERE")
+# The widget's setupProcess is the only place that installs lmon. This
+# dispatcher never downloads anything: a normal measurement must stay
+# bounded by the probe timeout even if the helper disappeared.
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}/omarchy-lmon"
 BIN="$DATA/lmon"
 
 if [ ! -x "$BIN" ]; then
-  /bin/sh "$ROOT/Scripts/install-lmon.sh" || {
-    echo "lmon: could not install the official helper — check the network and retry" >&2
-    exit 127
-  }
+  echo "lmon: helper is not installed — use Retry in the popup" >&2
+  exit 127
 fi
 
 exec "$BIN" "$@"

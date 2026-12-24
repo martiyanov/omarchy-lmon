@@ -352,6 +352,7 @@ BarWidget {
   onBarChanged: injectPanel()
   onPayloadChanged: syncPanel()
   onLastErrorChanged: syncPanel()
+  onMissingBinaryChanged: syncPanel()
   onFocusIdChanged: syncPanel()
   onPanelColsChanged: {
     root.pruneHistory()

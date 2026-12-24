@@ -40,13 +40,12 @@ cp "${LMON_TEST_ARCHIVE:?}" "$out"
 CURL
 chmod +x "$FAKEBIN/curl"
 
-echo "== concurrent first installs =="
-DATA_A="$WORK/data-a"
-DATA_B="$WORK/data-b"
-PATH="$FAKEBIN:$PATH" LMON_TEST_ARCHIVE="$CACHE" XDG_DATA_HOME="$DATA_A" \
+echo "== concurrent first installs into one shared destination =="
+DATA_SHARED="$WORK/data-shared"
+PATH="$FAKEBIN:$PATH" LMON_TEST_ARCHIVE="$CACHE" LMON_TEST_SLEEP=1 XDG_DATA_HOME="$DATA_SHARED" \
   /bin/sh "$ROOT/Scripts/install-lmon.sh" >"$WORK/a.log" 2>&1 &
 p1=$!
-PATH="$FAKEBIN:$PATH" LMON_TEST_ARCHIVE="$CACHE" XDG_DATA_HOME="$DATA_B" \
+PATH="$FAKEBIN:$PATH" LMON_TEST_ARCHIVE="$CACHE" LMON_TEST_SLEEP=1 XDG_DATA_HOME="$DATA_SHARED" \
   /bin/sh "$ROOT/Scripts/install-lmon.sh" >"$WORK/b.log" 2>&1 &
 p2=$!
 set +e
@@ -54,13 +53,11 @@ wait "$p1"; s1=$?
 wait "$p2"; s2=$?
 set -e
 [ "$s1" -eq 0 ] && [ "$s2" -eq 0 ] || { echo "concurrent install failed: $s1/$s2"; cat "$WORK/a.log" "$WORK/b.log"; exit 1; }
-for data in "$DATA_A" "$DATA_B"; do
-  got="$data/omarchy-lmon/lmon"
-  actual="$(sha256sum "$got" | awk '{print $1}')"
-  [ "$actual" = "$BIN_SHA" ] || { echo "bad installed sha: $actual"; exit 1; }
-  [ "$(ls -A "$data/omarchy-lmon")" = "lmon" ] || { echo "staging leftovers in $data"; ls -la "$data/omarchy-lmon"; exit 1; }
-done
-echo "two concurrent installs: OK, final binary matches pinned SHA, no staging leftovers"
+got="$DATA_SHARED/omarchy-lmon/lmon"
+actual="$(sha256sum "$got" | awk '{print $1}')"
+[ "$actual" = "$BIN_SHA" ] || { echo "bad installed sha: $actual"; exit 1; }
+[ "$(ls -A "$DATA_SHARED/omarchy-lmon")" = "lmon" ] || { echo "staging leftovers in $DATA_SHARED"; ls -la "$DATA_SHARED/omarchy-lmon"; exit 1; }
+echo "two concurrent installs (same destination): OK, final binary matches pinned SHA, no staging leftovers"
 
 echo "== slow download is bounded and leaves no orphan =="
 DATA_C="$WORK/data-c"
