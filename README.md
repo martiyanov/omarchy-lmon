@@ -259,6 +259,23 @@ against one shared `XDG_DATA_HOME`, plus a slow-download timeout case with no or
 `LMON_TEST_TARBALL` to an official archive for an offline run; otherwise it downloads the pinned
 release. Both scripts use temporary directories and do not touch the real helper.
 
+### Fast mock UI stand
+
+For layout work there is no need to run lmon or load the CPU. Temporarily
+replace only `<installed-plugin>/bin/lmon` with `tests/mock-lmon.sh` (the real
+helper in `XDG_DATA_HOME` is untouched), then switch states at the next poll:
+
+```sh
+echo calm         > /tmp/lmon-mock-state
+echo cpu-warning  > /tmp/lmon-mock-state
+echo cpu-critical > /tmp/lmon-mock-state
+echo net-warning  > /tmp/lmon-mock-state
+```
+
+`mock-lmon.sh` emits the same `{time, exit_code, columns[]}` JSON shape as the
+real helper. Restore the original `bin/lmon` afterwards. Use the mock stand
+for quick visual/geometry checks; final verification still uses real lmon.
+
 Layout regression is checked in the VM geometry log as well:
 `contentColumn 348×636, implicitHeight 636` in both calm and CPU alert; direct-child y values
 match in both states (header 0, summary 27, CPU slot 88/h230, memory title 328/cards 348,
