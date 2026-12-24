@@ -161,7 +161,7 @@ BarWidget {
   }
 
   function itemTooltip(col) {
-    if (root.missingBinary) return "lmon helper is unavailable — click for details"
+    if (root.missingBinary) return "lmon setup failed — click for details"
     if (root.lastError !== "") return "lmon: " + root.lastError + " — click for details"
     if (!root.payload) return "lmon: waiting for first sample"
     var head = String(col.head || col.id)
@@ -172,7 +172,7 @@ BarWidget {
   }
 
   function groupTooltip() {
-    if (root.missingBinary) return "lmon helper is unavailable — click for details"
+    if (root.missingBinary) return "lmon setup failed — click for details"
     if (root.lastError !== "") return "lmon: " + root.lastError
     if (!root.payload) return "lmon: waiting for first sample"
     var parts = []
@@ -338,7 +338,7 @@ BarWidget {
     onExited: function(exitCode) {
       // lmon may exit non-zero for warning/critical states; a valid JSON body
       // is still a successful reading. Only fail when no payload was parsed.
-      if (exitCode === 127 && root.payload === null) root.fail("bundled lmon helper is unavailable", true)
+      if (exitCode === 127 && root.payload === null) root.fail("could not install lmon automatically — check the network and retry", true)
       else if (exitCode !== 0 && root.payload === null) root.fail("lmon exited with " + String(exitCode))
     }
   }

@@ -3,21 +3,14 @@ set -eu
 
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(dirname "$HERE")
-VERSION="v1.57.4"
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}/omarchy-lmon"
+BIN="$DATA/lmon"
 
-case "$(uname -m)" in
-  x86_64|amd64) BIN="$ROOT/vendor/lmon-$VERSION/lmon_linux_amd64/lmon" ;;
-  aarch64|arm64) BIN="$ROOT/vendor/lmon-$VERSION/lmon_linux_arm64/lmon" ;;
-  *) BIN="" ;;
-esac
-
-if [ -n "$BIN" ] && [ -x "$BIN" ]; then
-  exec "$BIN" "$@"
+if [ ! -x "$BIN" ]; then
+  /bin/sh "$ROOT/Scripts/install-lmon.sh" || {
+    echo "lmon: could not install the official helper — check the network and retry" >&2
+    exit 127
+  }
 fi
 
-if command -v lmon >/dev/null 2>&1; then
-  exec lmon "$@"
-fi
-
-echo "lmon: no bundled helper for $(uname -m) and no lmon in PATH" >&2
-exit 127
+exec "$BIN" "$@"

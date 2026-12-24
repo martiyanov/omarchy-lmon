@@ -1901,7 +1901,7 @@ Item {
             visible: root.rows.length === 0
             Layout.fillWidth: true
             text: root.missingBinary
-              ? "lmon helper is unavailable.\nReinstall the plugin, then click again."
+              ? "lmon could not be installed automatically.\nCheck the connection, then click again."
               : (root.error !== "" ? "lmon: " + root.error : "lmon: waiting for sample")
             color: root.error !== "" ? root.critColor : root.idleColor
             font.family: Style.font.family
