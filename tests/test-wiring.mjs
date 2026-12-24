@@ -79,3 +79,13 @@ test("mock lmon stand emits the real JSON shape for every state", () => {
     }
   } finally { try { fs.unlinkSync(tmp); } catch {} }
 });
+
+test("contentColumn margins are equal for any panel padding (no hard-coded width drift)", () => {
+  const qml = read("Panel.qml");
+  assert.match(qml, /property int contentWidth: 0/);
+  assert.ok(!qml.includes("root.panelWidth - root.panelPad * 4"), "old fixed width formula must be gone");
+  assert.match(qml, /contentColumn[\s\S]{0,500}width: parent\.width - root\.panelPad \* 2/);
+  assert.match(qml, /onWidthChanged: root\.contentWidth = Math\.round\(width\)/);
+  assert.match(qml, /KeyboardPanel \{[\s\S]{0,1000}padding: Math\.max\(4, root\.panelPad - 2\)/);
+  assert.match(qml, /networkLinkWidth: Math\.max\(0, Math\.floor\(\(root\.contentWidth - 3 \* Style\.space\(64\) - 4 \* Style\.space\(4\)\) \/ 2\)\)/);
+});

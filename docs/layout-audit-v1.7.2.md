@@ -104,3 +104,21 @@ GPT постановил **NO-GO** для версии до фикса: `Layout.
 - скриншоты проверены: calm и CPU alert больше не смещают memory при переключении.
 
 Рекомендация на будущее от GPT: для экстремального масштаба шрифтов/доп. колонок нужен fallback (scroll details при фиксированных header/summary/footer), а не автоматическое сжатие всего текста.
+
+
+## Post-audit correction of horizontal padding
+
+After the GPT-approved geometry fix, the user found the right margin was still
+smaller than the left. Root cause: only `panelPad` was halved to 7 while
+`KeyboardPanel.padding` remained 14. The parent width was 344 while
+`contentColumn` was 348 at x=7 → 11px overflow to the right. Fixed:
+
+- `KeyboardPanel.padding: Math.max(4, root.panelPad - 2)` → 5;
+- `contentColumn.width: parent.width - root.panelPad * 2` → 348;
+- `contentWidth` is assigned in `contentColumn.onWidthChanged` (a direct
+  binding to the column across the nested Component stayed 0 and broke
+  `networkLinkWidth`).
+
+Measured final geometry: parent 362×650, contentColumn 348×636, x/y 7;
+left/right = 7/7, top/bottom = 7/7; `root.contentWidth=348`;
+`networkLinkWidth=70`. Host tests 13/13.

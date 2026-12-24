@@ -41,7 +41,10 @@ Item {
   // gives us. This column starts at panelPad inside that area, so its width
   // must stop another panelPad before the right edge. Otherwise the content
   // runs into the border and the rightmost glyph looks clipped.
-  readonly property int contentWidth: root.panelWidth - root.panelPad * 4
+  // Actual width of the column inside KeyboardPanel padding/border.
+  // Updated in contentColumn.onWidthChanged: a direct binding across the
+  // content Component did not re-evaluate (it stayed 0).
+  property int contentWidth: 0
   // The popup height is deliberately stable: warning cards come and go,
   // the window must not jump. The CPU chart is the flexible row and fills
   // whatever is left when the alert is absent.
@@ -951,6 +954,7 @@ Item {
     bar: root.bar
     owner: root.hostWidget || root
     open: root.opened
+    padding: Math.max(4, root.panelPad - 2)
     contentWidth: popup.fittedContentWidth(root.panelWidth)
     contentHeight: popup.fittedContentHeight(root.panelHeight)
     margin: Style.space(12)
@@ -970,9 +974,10 @@ Item {
           id: contentColumn
           x: root.panelPad
           y: root.panelPad
-          width: root.contentWidth
+          width: parent.width - root.panelPad * 2
           height: root.panelHeight - root.panelPad * 2
           spacing: Style.space(5)
+          onWidthChanged: root.contentWidth = Math.round(width)
 
           // --------------------------------------------------------- header
           RowLayout {
