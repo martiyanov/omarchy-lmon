@@ -239,6 +239,19 @@ A plain `omarchy-shell shell reloadPlugins` updates the registry but, in the
 current Omarchy 4.6 shell, does not re-read an already loaded `Panel.qml`.
 The full restart is the supported way to load fresh plugin code.
 
+## Tests
+
+```sh
+node --test tests/test-history.mjs tests/test-wiring.mjs
+LMON_TEST_TARBALL=/path/to/lmon_linux_amd64.tar.gz bash tests/test-installer.sh
+```
+
+`test-history` covers null gaps and the shared 30-slot timeline; `test-wiring` guards the setup /
+dispatcher / Retry wiring. The installer test needs Linux and runs two concurrent first installs
+against one shared `XDG_DATA_HOME`, plus a slow-download timeout case with no orphan. Set
+`LMON_TEST_TARBALL` to an official archive for an offline run; otherwise it downloads the pinned
+release. Both scripts use temporary directories and do not touch the real helper.
+
 ## JSON contract check
 
 ```sh
